@@ -153,6 +153,7 @@ To add or change artworks and artists, follow **[docs/adding-artworks.md](docs/a
 
 ## To do
 
+- **PRIORITY — fix the failing Vercel builds of the live site.** Since 2026-11-25 every deploy in the `amit-gigawaveios-projects` team fails, on both projects (`dumbfound` = dumbfound.vercel.app, and `dumbfound-lhv6`), for the branch and for `main` (`888c302`, `82dc7f4`, `3d83b2a`). The last good deploy there was `d280163`, so dumbfound.vercel.app is still on that version: old Seated Bandsman model and thumbnail, old model file names, background switching on the artwork page. The same commits build locally and deploy fine on Ayan's Vercel (`ayan-alis-projects/dft-sculpture`, Next 16.1.6 + Turbopack), so the cause is probably that team's project settings, env vars or plan limits, not the code. Suspect first: `NEXT_PUBLIC_ASSET_BASE` set on that project before the R2 bucket exists (see [docs/r2-assets.md](docs/r2-assets.md)). Next step: someone with access to that team gets the build log (`npx vercel inspect dpl_7TTy79pVu3EncRPGz7ptxEW5UUaF --logs`, or the deployment page on vercel.com), then fix and redeploy.
 - **Admin panel for adding works.** Plan a panel where a non-developer can add an artist or work (details, photos, 3D model) without editing `lib/` or running the conversion scripts by hand. To plan: where the content lives instead of `lib/*.ts`, sign-in, model upload and conversion (USD → GLB, Draco, AR copy, thumbnail), and how changes reach the live site. Today's manual steps are in [docs/adding-artworks.md](docs/adding-artworks.md).
 
 ## License
