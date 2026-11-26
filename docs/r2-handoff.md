@@ -1,6 +1,7 @@
 # R2 migration: decisions, state and TODOs (handoff for a new session)
 
-Last updated 2026-11-26 (second session: TODOs 2, 4, 5 done). Read this first, then `docs/r2-assets.md` (how the R2
+Last updated 2026-11-26 (second session: code done, R2 set up and uploaded,
+pushed as 8b99d3b; waiting on the Vercel variable). Read this first, then `docs/r2-assets.md` (how the R2
 setup works) and `docs/architecture.png` (diagram of the signed-URL design,
 now partly superseded, see "Decision" below).
 
@@ -99,27 +100,55 @@ upgrade only if requests become frequent. A login (option 3) is not planned.
   the studio PC). The account also has `army-ar-assets`: another project, leave it.
 - **Public bucket `dft-sculpture-assets`**: CORS GET/HEAD from `*`, exposes
   `Content-Length`. Temporary address
-  `https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev` (rate-limited, testing
-  only). No custom domain yet.
+  `https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev`, **chosen for launch
+  for now** (rate-limited and not cached by Cloudflare; fine at current
+  traffic). No custom domain yet (see Remaining 2).
 - **Private bucket `dft-sculpture-masters`**: no public access; holds the 52
   masters under `sculptures/`.
 - `npm run r2-sync` uploaded all 324 files (52 private, 272 public);
   `scripts/r2-manifest.json` written. Checked: public files return 200 with
   the right types and CORS; `sculptures/` returns 404 on the public address.
 - R2 API token "R2 Account Token" (Object Read, dft-sculpture-masters only, no
-  TTL); keys in `.env.local`. `share-model` link tested: 200, byte-identical
+  TTL; rolled once to show the secret); keys only in `.env.local` on the
+  studio PC, never on Vercel. No TTL on purpose: the links already expire
+  (max 7 days), and an expired token would silently break every link it
+  signed. If the PC or `.env.local` leaks, delete/roll the token in the
+  dashboard: that cancels every outstanding link. Rotate yearly. `share-model` link tested: 200, byte-identical
   download; the same link with another slug gives 403.
 
-## Remaining
-1. Custom domain for `dft-sculpture-assets` (dashboard → R2 → bucket →
-   Settings → Custom Domains; needs a domain on this Cloudflare account).
-2. Vercel: `NEXT_PUBLIC_ASSET_BASE=https://<custom domain>` (or the r2.dev
-   address temporarily), Production + Preview, then redeploy. Remove any old
-   `R2_*` secrets there; the site no longer needs them.
-3. Commit + push the code changes and `scripts/r2-manifest.json`.
-4. TODO 3 below (AR copy size), then `npm run ar-models` + `npm run r2-sync`.
+- Code pushed to `origin/main` as `8b99d3b`.
+- The site runs at `https://dumbfound.vercel.app` (no custom domain).
 
-## Original TODO list (1, 2, 4, 5, 6 now done)
+## Remaining
+1. **Vercel (user):** project `dumbfound` → Settings → Environment Variables →
+   `NEXT_PUBLIC_ASSET_BASE=https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev`
+   (no trailing slash), Production + Preview. Delete any old `R2_*` variables.
+   Then Deployments → latest → Redeploy (the variable is read at build time).
+   Verify: an artwork page's Network tab loads
+   `pub-….r2.dev/previews/<slug>.glb`, and
+   `https://dumbfound.vercel.app/sculptures/bajaj-ganesha.glb` returns 404.
+2. **Custom domain (founder).** `vercel.app` subdomains can't be used: the
+   asset domain must be a domain the company owns, with its DNS on THIS
+   Cloudflare account (the account has no domains yet; the free plan has no
+   CNAME-only setup). Plan: Cloudflare → Add a site → **Connect a domain**
+   (not Transfer) → probably `dumbfoundtech.com` (to confirm with the founder)
+   → Free plan → check the imported DNS records (agency site, Vercel records
+   as DNS-only/grey cloud, MX/TXT for email) → the founder sets the two
+   Cloudflare nameservers at the registrar. When Active: R2 →
+   `dft-sculpture-assets` → Settings → Custom Domains → `assets.<domain>`
+   (Cloudflare creates the DNS record). Then change `NEXT_PUBLIC_ASSET_BASE`
+   on Vercel and redeploy; no re-upload. Afterwards disable the r2.dev
+   address (`npx wrangler r2 bucket dev-url disable dft-sculpture-assets`).
+   If the domain is already on the founder's own Cloudflare account, the
+   buckets would have to be recreated there (`npm run r2-sync -- --all`).
+3. **AR copy size (founder's call), TODO 3 below.** Until then the public
+   `ar/` copies keep full-resolution textures, so phones (and anyone) can
+   fetch near-master quality. After the decision: `npm run ar-models`, then
+   `npm run r2-sync`.
+4. **Housekeeping (TODO 8):** `public/lab/compare-ganesha.html` and the four
+   `docs/compare-*.png` are still untracked; keep local, commit or delete.
+
+## Original TODO list (1, 2, 4, 5, 6 now done; 3, 7, 8 open)
 1. **Bucket setup (user, Cloudflare dashboard).** Create a public bucket
    (custom domain, CORS `GET/HEAD`, `AllowedOrigins *`, `ExposeHeaders
    ["Content-Length"]`) and a private bucket (no public domain). Create an R2
@@ -127,8 +156,7 @@ upgrade only if requests become frequent. A login (option 3) is not planned.
    Env: `.env.local` gets `R2_BUCKET`, `R2_PRIVATE_BUCKET`, and for
    share-model `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
    Vercel gets only `NEXT_PUBLIC_ASSET_BASE` (the R2 secrets are no longer
-   needed there). No bucket exists yet and
-   nothing has been uploaded.
+   needed there). DONE (see "R2 is set up" above).
 2. ~~**Switch the viewers to previews (option 2).**~~ DONE, see above. The artwork page
    (`ArtworkStage`), Spotlight, TrueScale, ViewingRoom, LightingLab,
    LookTweaker and ThumbnailStage must load `previewModelUrl(work)` instead of

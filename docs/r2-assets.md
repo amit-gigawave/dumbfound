@@ -7,6 +7,16 @@ model (`/previews/`), AR copy (`/ar/`) and thumbnail (`/thumbnails/`, or a
 photo in `/artworks/`) is loaded from a Cloudflare R2 bucket, under the same
 path.
 
+## Current setup (2026-11-26)
+
+| | |
+|---|---|
+| Cloudflare account | `c25d290cfbd25939cd2202c62c3f9378` |
+| Public bucket | `dft-sculpture-assets`, address `https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev` (temporary, until `assets.<domain>` is connected) |
+| Private bucket | `dft-sculpture-masters` (no public address) |
+| Vercel | only `NEXT_PUBLIC_ASSET_BASE` = the public bucket's address |
+| `.env.local` (studio PC, not committed) | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PRIVATE_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
+
 ## Full-quality masters (private bucket)
 
 The masters (`/sculptures/*.glb`) are NOT in the public bucket and the site
@@ -65,8 +75,8 @@ the site no longer signs anything.
 - Not moved: the Draco decoder (`/draco/`), `/vendor/` (MindAR), the 8th Wall
   `/scan8/` app, artist portraits, and the lab pages' own model paths.
 
-**Set `NEXT_PUBLIC_ASSET_BASE` on Vercel only** (Production and Preview, for
-both projects), not in `.env.local`. Locally everything then still comes from
+**Set `NEXT_PUBLIC_ASSET_BASE` on Vercel only** (Production and Preview), not
+in `.env.local`. Locally everything then still comes from
 `public/`, so a new or replaced model can be checked, rendered into a thumbnail
 and turned into an AR copy before it's uploaded. The variable must be there at
 build time and at runtime: `next.config.ts` reads it when the server starts.
