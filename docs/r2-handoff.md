@@ -1,7 +1,7 @@
 # R2 migration: decisions, state and TODOs (handoff for a new session)
 
 Last updated 2026-11-26 (third step: hashed + scrambled models on the
-site's own domain, AR copies at 1024 px; waiting on the Vercel variable). Read this first, then `docs/r2-assets.md` (how the R2
+site's own domain, AR copies at 1024 px; live on dft-sculpture.vercel.app). Read this first, then `docs/r2-assets.md` (how the R2
 setup works) and `docs/architecture.png` (diagram of the current design; source
 `docs/architecture.html`, open it in a browser).
 
@@ -142,24 +142,34 @@ own domain. Built and tested (details and how-to: `docs/r2-assets.md`):
 - The pending Cloudflare zones `dumbfoundtech.com` and `dumbfound.vercel.app`
   are unused; remove them in the dashboard.
 
+## Live (2026-11-26)
+- **Production:** `https://dft-sculpture.vercel.app` (the user's own Vercel
+  project, deploys `main` of `ayanalimevv/dft-sculpture`; `R2_PUBLIC_ORIGIN`
+  set for Production + Preview). Merged as `821b804`. Checked live: pages
+  carry only `/m/` addresses; Ganesha and the home hero render in Chrome with
+  no errors; `/m/*.bin` starts with `DFTM`; AR copy is plain glTF, 1.36 MB;
+  `/sculptures/ /previews/ /ar/ /hero/` give 404; second request of an `/m/`
+  file is `x-vercel-cache: HIT`.
+- **Pruned:** the 106 old plain copies (`previews/`, `ar/`, `hero/`) are
+  deleted from the public bucket.
+- Gotcha seen: a variable added in Vercel only applies to builds made after
+  it; a "Redeploy" did not pick it up, a fresh push did.
+- **dumbfound.vercel.app is NOT this repo**: it deploys from the founder's
+  repo on another account (the user is a collaborator, no Vercel access). It
+  still runs the old code. Before this code goes to that repo, the founder
+  must add `R2_PUBLIC_ORIGIN` to his Vercel project, or his site loses its
+  models (the model folders are no longer in git).
+
 ## Remaining
-1. **Vercel (user):** project `dumbfound` → Settings → Environment Variables:
-   add `R2_PUBLIC_ORIGIN=https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev`
-   (Production + Preview). **Remove `NEXT_PUBLIC_ASSET_BASE`** if it was set
-   (it would expose the bucket address) and any `R2_*` secrets. Redeploy.
-   Verify: Network tab shows `/m/<hash>.bin` from `dumbfound.vercel.app`;
-   `/sculptures/bajaj-ganesha.glb`, `/previews/…`, `/ar/…` give 404; a second
-   load of an `/m/` file shows `x-vercel-cache: HIT`.
-2. **After that deploy:** `npm run r2-sync -- --prune` deletes the 106 old
-   plain copies (`previews/`, `ar/`, `hero/`) from the public bucket.
-3. **Test AR on phones** (Android Scene Viewer, iOS Quick Look) and `/scan`.
-4. **Housekeeping (TODO 8):** `public/lab/compare-ganesha.html` and the four
-   `docs/compare-*.png` are still untracked; keep local, commit or delete.
-5. ~~Take the GLBs out of git (TODO 7)~~ DONE 2026-11-26: the four model
-   folders are untracked + gitignored (kept on the studio PC), so Vercel no
-   longer deploys them. **R2_PUBLIC_ORIGIN must be set on Vercel before that
-   commit deploys**, or the site has no models. Still in git history (purge =
-   force-push, not done). New-PC restore: `docs/r2-assets.md`.
+1. **Phone AR test:** "View in AR" on Android (Scene Viewer) and iPhone
+   (Quick Look) on dft-sculpture.vercel.app; `/scan` with a camera.
+2. **Founder's site:** he adds `R2_PUBLIC_ORIGIN` on the dumbfound Vercel
+   project, then push this code to his repo (branch / PR).
+3. **Housekeeping:** `public/lab/compare-ganesha.html` and the four
+   `docs/compare-*.png` are untracked; `.glb-backup/` (5 GLBs) is still
+   tracked in git; the model files are still in git history (purge =
+   force-push). Remove the unused Cloudflare zones `dumbfoundtech.com` and
+   `dumbfound.vercel.app`.
 
 ## Original TODO list (1-6 done; 7, 8 open)
 1. **Bucket setup (user, Cloudflare dashboard).** Create a public bucket
