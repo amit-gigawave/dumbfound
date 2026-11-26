@@ -1,6 +1,6 @@
 # R2 migration: decisions, state and TODOs (handoff for a new session)
 
-Last updated 2026-11-26. Read this first, then `docs/r2-assets.md` (how the R2
+Last updated 2026-11-26 (second session: TODOs 2, 4, 5 done). Read this first, then `docs/r2-assets.md` (how the R2
 setup works) and `docs/architecture.png` (diagram of the signed-URL design,
 now partly superseded, see "Decision" below).
 
@@ -75,17 +75,61 @@ upgrade only if requests become frequent. A login (option 3) is not planned.
   `/scan/`. `--dry-run` lists 324 files.
 - `docs/r2-assets.md` updated. `npm run build` passes (tested with dummy R2 env).
 
-## What is NOT done (TODO, in order)
+## Done 2026-11-26 (TODOs 2, 4, 5; not committed yet)
+- **Viewers load previews.** The loop at the end of `lib/sculptures.ts` sets
+  `modelUrl = previewModelUrl(work)` when `NEXT_PUBLIC_ASSET_BASE` is set, so
+  every page (ArtworkStage, Spotlight, TrueScale, ViewingRoom, LightingLab,
+  LookTweaker, thumb page, /scan, lab/image-ar) gets `/previews/`. Without it
+  (local dev, the scripts, which also delete the variable) `modelUrl` stays the
+  master. Checked: `next build` with a dummy base; no prerendered page refers
+  to `/sculptures/*.glb` or `/api/artworks/`; artwork pages load
+  `<base>/previews/<slug>.glb`.
+- **`npm run share-model -- <slug> [48h|7d|90m]`** (`scripts/share-model.mjs`)
+  prints a signed link for the private master. Signing helper:
+  `lib/r2-sign.ts` (`signPrivateGet`, `r2CredentialsFromEnv`), reusable by a
+  future buyer page. Tested offline with dummy credentials (the URL signs;
+  slug/duration/env errors are reported). Not yet tested against a real bucket.
+- **Signed-URL API route deleted** (`app/api/artworks/[slug]/model/route.ts`)
+  and `protectedModelUrl` removed. Vercel no longer needs the `R2_*` secrets;
+  only `NEXT_PUBLIC_ASSET_BASE`. The `/sculptures/` 404 rewrite stays (masters
+  still in git, see 7).
+
+## R2 is set up and uploaded (2026-11-26)
+- Cloudflare account `c25d290cfbd25939cd2202c62c3f9378` (Wrangler logged in on
+  the studio PC). The account also has `army-ar-assets`: another project, leave it.
+- **Public bucket `dft-sculpture-assets`**: CORS GET/HEAD from `*`, exposes
+  `Content-Length`. Temporary address
+  `https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev` (rate-limited, testing
+  only). No custom domain yet.
+- **Private bucket `dft-sculpture-masters`**: no public access; holds the 52
+  masters under `sculptures/`.
+- `npm run r2-sync` uploaded all 324 files (52 private, 272 public);
+  `scripts/r2-manifest.json` written. Checked: public files return 200 with
+  the right types and CORS; `sculptures/` returns 404 on the public address.
+- R2 API token "R2 Account Token" (Object Read, dft-sculpture-masters only, no
+  TTL); keys in `.env.local`. `share-model` link tested: 200, byte-identical
+  download; the same link with another slug gives 403.
+
+## Remaining
+1. Custom domain for `dft-sculpture-assets` (dashboard → R2 → bucket →
+   Settings → Custom Domains; needs a domain on this Cloudflare account).
+2. Vercel: `NEXT_PUBLIC_ASSET_BASE=https://<custom domain>` (or the r2.dev
+   address temporarily), Production + Preview, then redeploy. Remove any old
+   `R2_*` secrets there; the site no longer needs them.
+3. Commit + push the code changes and `scripts/r2-manifest.json`.
+4. TODO 3 below (AR copy size), then `npm run ar-models` + `npm run r2-sync`.
+
+## Original TODO list (1, 2, 4, 5, 6 now done)
 1. **Bucket setup (user, Cloudflare dashboard).** Create a public bucket
    (custom domain, CORS `GET/HEAD`, `AllowedOrigins *`, `ExposeHeaders
    ["Content-Length"]`) and a private bucket (no public domain). Create an R2
    S3 API token with read access to the private bucket. `npx wrangler login`.
-   Env: `.env.local` gets `R2_BUCKET`, `R2_PRIVATE_BUCKET` (and
-   `NEXT_PUBLIC_ASSET_BASE` to test). Vercel (server-only) gets
-   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-   `R2_PRIVATE_BUCKET`, plus `NEXT_PUBLIC_ASSET_BASE`. No bucket exists yet and
+   Env: `.env.local` gets `R2_BUCKET`, `R2_PRIVATE_BUCKET`, and for
+   share-model `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+   Vercel gets only `NEXT_PUBLIC_ASSET_BASE` (the R2 secrets are no longer
+   needed there). No bucket exists yet and
    nothing has been uploaded.
-2. **Switch the viewers to previews (option 2).** The artwork page
+2. ~~**Switch the viewers to previews (option 2).**~~ DONE, see above. The artwork page
    (`ArtworkStage`), Spotlight, TrueScale, ViewingRoom, LightingLab,
    LookTweaker and ThumbnailStage must load `previewModelUrl(work)` instead of
    the master. Careful: `previewModelUrl` is derived from `work.modelUrl`
@@ -100,7 +144,7 @@ upgrade only if requests become frequent. A login (option 3) is not planned.
    sharp before the JPEG encode, like the test: only textures larger than the
    target) and rebuild all with `npm run ar-models`. Test "View in AR" on
    Android (Scene Viewer) and iOS (Quick Look).
-4. **Build `scripts/share-model.mjs` (buyer option 1).** Usage
+4. ~~**Build `scripts/share-model.mjs` (buyer option 1).**~~ DONE, see above. Usage
    `node scripts/share-model.mjs <slug> [duration]` (default 48h, max 7d).
    Reads `.env.local` (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
    `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`), signs a GET for
@@ -110,7 +154,7 @@ upgrade only if requests become frequent. A login (option 3) is not planned.
    its expiry time. Add an npm script `share-model` and a short section to
    `docs/r2-assets.md`. Reuse the signing code in the API route (extract to a
    shared helper in `lib/`).
-5. **Retire or repurpose the signed-URL API route.** Under option 2 the site no
+5. ~~**Retire or repurpose the signed-URL API route.**~~ DONE (route deleted, helper kept in `lib/r2-sign.ts`). Under option 2 the site no
    longer needs it. Either delete `app/api/artworks/[slug]/model/route.ts`
    and `protectedModelUrl`, or keep the signing helper only for the script and a
    possible future buyer page. Also remove the `/sculptures/` rewrite only if

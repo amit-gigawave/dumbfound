@@ -6,7 +6,7 @@
  * Step-by-step guide:         docs/adding-artworks.md
  */
 
-import { assetUrl, protectedModelUrl } from "./assets.ts";
+import { assetBase, assetUrl } from "./assets.ts";
 
 export interface Sculpture {
   // ---- Required ----
@@ -1147,10 +1147,16 @@ export const sculptures: Sculpture[] = [
 // The entries above keep site paths (/sculptures/…, /thumbnails/…): the scripts
 // read and write them and find the files under public/. When the R2 bucket is
 // in use (lib/assets.ts), every page gets the bucket's addresses instead.
+//
+// The full-quality masters (/sculptures/) are private: with the bucket in use
+// (production) every viewer gets the light copy in /previews/ instead (same
+// geometry, 1024 px textures). Locally, and in the scripts (which run without
+// NEXT_PUBLIC_ASSET_BASE), modelUrl stays the master, so a new model can be
+// checked and rendered into a thumbnail before its preview is built.
+// Buyers get a master through an expiring link: npm run share-model.
 for (const work of sculptures) {
   work.thumbnail = assetUrl(work.thumbnail);
-  // The master model goes through the signed-URL API when the bucket is in use.
-  if (work.modelUrl) work.modelUrl = protectedModelUrl(work.slug, work.modelUrl);
+  if (work.modelUrl && assetBase) work.modelUrl = previewModelUrl(work);
   if (work.usdzUrl) work.usdzUrl = assetUrl(work.usdzUrl);
 }
 

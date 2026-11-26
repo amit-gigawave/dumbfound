@@ -15,6 +15,7 @@
     "ar-models": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-ar-models.mjs",
     "preview-models": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-preview-models.mjs",
     "r2-sync": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/r2-sync.mjs",
+    "share-model": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/share-model.mjs",
     "tunnel": "node scripts/tunnel.mjs"
   },
   "dependencies": {

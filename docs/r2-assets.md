@@ -1,45 +1,58 @@
 # Models and thumbnails on Cloudflare R2
 
 > **Current decisions and the TODO list are in [`r2-handoff.md`](r2-handoff.md).**
-> The founder chose to show the lighter models on the site and keep the
-> full-quality masters in a private bucket; the "Protected masters" section
-> below describes the signed-URL API built before that decision.
 
-The live site doesn't serve its heavy files itself. Each work's model
-(`/sculptures/`), AR copy (`/ar/`), card preview (`/previews/`) and thumbnail
-(`/thumbnails/`, or a photo in `/artworks/`) is loaded from a Cloudflare R2
-bucket, under the same path.
+The live site doesn't serve its heavy files itself. Each work's card/viewer
+model (`/previews/`), AR copy (`/ar/`) and thumbnail (`/thumbnails/`, or a
+photo in `/artworks/`) is loaded from a Cloudflare R2 bucket, under the same
+path.
 
-## Protected masters (two buckets)
+## Full-quality masters (private bucket)
 
-The full-quality masters (`/sculptures/*.glb`) are NOT in the public bucket.
-They live in a second, **private** R2 bucket and are only reachable through
-`GET /api/artworks/<slug>/model` (`app/api/artworks/[slug]/model/route.ts`),
-which checks the request (same-origin only, per-IP rate limit) and redirects to
-a signed URL that expires after 5 minutes. In production `/sculptures/` on the
-site itself returns 404 (`next.config.ts`). The home hero and About models are
-deliberately public copies in `/hero/`.
+The masters (`/sculptures/*.glb`) are NOT in the public bucket and the site
+never loads them. With the bucket in use, `lib/sculptures.ts` gives every
+viewer the light copy in `/previews/` (same geometry, 1024 px textures) as its
+`modelUrl`. Locally (no `NEXT_PUBLIC_ASSET_BASE`) `modelUrl` stays the master,
+so new models can be checked and thumbnailed before their preview is built.
+In production `/sculptures/` on the site itself returns 404 (`next.config.ts`),
+because the masters are still committed in git. The home hero and About models
+are deliberately public copies in `/hero/`.
 
-Setup: create the private bucket (no public domain), give it the same CORS
-rule as the public one, create an R2 S3 API token with read access to it, and
-set on Vercel (server-only, not `NEXT_PUBLIC_`): `R2_ACCOUNT_ID`,
-`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`. In
-`.env.local` for `npm run r2-sync`: `R2_BUCKET` (public) and
-`R2_PRIVATE_BUCKET`. Diagram: `docs/architecture.png`.
+The masters live in a second, **private** R2 bucket (no public domain).
+`npm run r2-sync` sends `/sculptures/*` there and everything else to the public
+bucket.
 
-A browser must download a model to show it, so a viewer could still save one
-during the 5-minute window; this stops hotlinking, URL guessing and scraping.
+### Sending a master to a buyer
+
+```bash
+npm run share-model -- bajaj-ganesha        # link valid 48 hours
+npm run share-model -- bajaj-ganesha 7d     # up to 7 days (R2's limit)
+npm run share-model -- bajaj-ganesha 90m    # m, h or d
+```
+
+It prints a signed download link for `sculptures/<slug>.glb` in the private
+bucket and when it expires; the browser saves the file as `<slug>.glb`. The
+link works for anyone who has it until it expires and can't be revoked early
+except by rotating the API token, so keep durations short. Signing happens
+locally (`lib/r2-sign.ts`, `aws4fetch`); nothing is sent to Cloudflare until
+the link is opened.
+
+Needs in `.env.local`: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY` (an R2 API token with **Object Read** on the private
+bucket only) and `R2_PRIVATE_BUCKET`. These are not needed on Vercel any more:
+the site no longer signs anything.
 
 ## How it works
 
 - `lib/assets.ts` turns a site path into the bucket's address when
-  `NEXT_PUBLIC_ASSET_BASE` is set: `/sculptures/thota-lady.glb` →
-  `https://<bucket address>/sculptures/thota-lady.glb`. `?v=N` is kept, so a bumped
+  `NEXT_PUBLIC_ASSET_BASE` is set: `/previews/thota-lady.glb` →
+  `https://<bucket address>/previews/thota-lady.glb`. `?v=N` is kept, so a bumped
   version still gets a fresh copy.
 - `lib/sculptures.ts` keeps site paths in its entries. The scripts read and
   write them and find the files in `public/`. At the end of the file every
-  work's `thumbnail`, `modelUrl` and `usdzUrl` is passed through `assetUrl`,
-  and so are `arModelUrl()` and `previewModelUrl()`. The home hero
+  work's `thumbnail` and `usdzUrl` is passed through `assetUrl`, `modelUrl`
+  becomes `previewModelUrl()` when the bucket is in use, and `arModelUrl()`
+  and `previewModelUrl()` go through `assetUrl` too. The home hero
   (`components/HeroScene.tsx`) and the blog's thumbnails
   (`lib/blog-posts/images.ts`) do the same.
 - `next.config.ts` allows the bucket's host for `next/image`, so thumbnails are

@@ -19,13 +19,12 @@ const BASE = (process.env.NEXT_PUBLIC_ASSET_BASE ?? "").replace(/\/+$/, "");
 export const assetUrl = (path: string) =>
   BASE && ASSET_DIRS.some((dir) => path.startsWith(dir)) ? BASE + path : path;
 
-/**
- * The full-quality masters (/sculptures/) are NOT in ASSET_DIRS: in production
- * they sit in a private bucket and are only reachable through
- * /api/artworks/<slug>/model, which redirects to a short-lived signed URL.
+/*
+ * The full-quality masters (/sculptures/) are NOT in ASSET_DIRS: they sit in
+ * a private bucket and the site never loads them (lib/sculptures.ts gives the
+ * viewers /previews/ instead). A buyer gets one through an expiring signed
+ * link: npm run share-model (lib/r2-sign.ts).
  */
-export const protectedModelUrl = (slug: string, modelUrl: string) =>
-  BASE ? `/api/artworks/${slug}/model${modelUrl.match(/\?v=\d+/)?.[0] ?? ""}` : modelUrl;
 
 /** The bucket's origin, or "" when files are served from public/. */
 export const assetBase = BASE;
