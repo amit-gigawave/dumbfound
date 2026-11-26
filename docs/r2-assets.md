@@ -5,6 +5,26 @@ The live site doesn't serve its heavy files itself. Each work's model
 (`/thumbnails/`, or a photo in `/artworks/`) is loaded from a Cloudflare R2
 bucket, under the same path.
 
+## Protected masters (two buckets)
+
+The full-quality masters (`/sculptures/*.glb`) are NOT in the public bucket.
+They live in a second, **private** R2 bucket and are only reachable through
+`GET /api/artworks/<slug>/model` (`app/api/artworks/[slug]/model/route.ts`),
+which checks the request (same-origin only, per-IP rate limit) and redirects to
+a signed URL that expires after 5 minutes. In production `/sculptures/` on the
+site itself returns 404 (`next.config.ts`). The home hero and About models are
+deliberately public copies in `/hero/`.
+
+Setup: create the private bucket (no public domain), give it the same CORS
+rule as the public one, create an R2 S3 API token with read access to it, and
+set on Vercel (server-only, not `NEXT_PUBLIC_`): `R2_ACCOUNT_ID`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`. In
+`.env.local` for `npm run r2-sync`: `R2_BUCKET` (public) and
+`R2_PRIVATE_BUCKET`. Diagram: `docs/architecture.png`.
+
+A browser must download a model to show it, so a viewer could still save one
+during the 5-minute window; this stops hotlinking, URL guessing and scraping.
+
 ## How it works
 
 - `lib/assets.ts` turns a site path into the bucket's address when
@@ -21,8 +41,11 @@ bucket, under the same path.
   still resized and converted by the image optimiser.
 - Link previews (`app/artworks/[slug]/opengraph-image.tsx`) read the thumbnail
   from `public/` when it's there and fetch it from the bucket otherwise.
-- Not moved: the Draco decoder (`/draco/`), the scan pages' files (`/scan/`,
-  `/scan8/`), artist portraits, and the lab pages' own model paths.
+- The `/scan` image-target files (`/scan/targets.mind.gz` and the target JPGs)
+  and `/artworks/` are uploaded too. The bucket's CORS must expose
+  `Content-Length` so the scan page's download progress works.
+- Not moved: the Draco decoder (`/draco/`), `/vendor/` (MindAR), the 8th Wall
+  `/scan8/` app, artist portraits, and the lab pages' own model paths.
 
 **Set `NEXT_PUBLIC_ASSET_BASE` on Vercel only** (Production and Preview, for
 both projects), not in `.env.local`. Locally everything then still comes from

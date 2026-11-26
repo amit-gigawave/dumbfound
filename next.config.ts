@@ -76,6 +76,17 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
+  // public/sculptures/ is still in the repo, so it would be deployed and
+  // served openly. In production with the bucket in use the masters come only
+  // from the signed-URL API (app/api/artworks/[slug]/model), so hide the folder.
+  async rewrites() {
+    if (process.env.NODE_ENV !== "production" || !process.env.NEXT_PUBLIC_ASSET_BASE) return [];
+    return {
+      beforeFiles: [{ source: "/sculptures/:path*", destination: "/_not-found-sculptures" }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       { source: "/sculptures/:path*", headers: staticAsset },

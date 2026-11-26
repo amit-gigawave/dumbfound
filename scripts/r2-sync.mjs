@@ -22,11 +22,17 @@ const dryRun = args.includes("--dry-run");
 const all = args.includes("--all");
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+// Works must be read with their local paths (/sculptures/… etc.), even if
+// .env.local also holds NEXT_PUBLIC_ASSET_BASE for testing the site.
+delete process.env.NEXT_PUBLIC_ASSET_BASE;
 const bucket = process.env.R2_BUCKET;
-if (!bucket && !dryRun) {
-  console.error("Set R2_BUCKET (the bucket's name) in .env.local first.");
+// The full-quality masters (/sculptures/) go to a separate PRIVATE bucket.
+const privateBucket = process.env.R2_PRIVATE_BUCKET;
+if ((!bucket || !privateBucket) && !dryRun) {
+  console.error("Set R2_BUCKET (public) and R2_PRIVATE_BUCKET (masters) in .env.local first.");
   process.exit(1);
 }
+const bucketFor = (path) => (path.startsWith("/sculptures/") ? privateBucket : bucket);
 
 const MANIFEST = "scripts/r2-manifest.json";
 const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, "utf8")) : {};
@@ -41,6 +47,7 @@ const TYPES = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
+  ".gz": "application/gzip",
 };
 
 // The site paths to keep in the bucket. Works are read with no
@@ -59,6 +66,14 @@ for (const w of works) {
 }
 // Blog posts show thumbnails by slug (lib/blog-posts/images.ts): send them all.
 for (const f of readdirSync("public/thumbnails")) add(`/thumbnails/${f}`);
+// The home page hero and About model: deliberately public copies.
+for (const f of readdirSync("public/hero")) add(`/hero/${f}`);
+// Artwork photos, and the /scan image-target files (targets.mind.gz + target JPGs).
+for (const f of readdirSync("public/artworks", { withFileTypes: true }))
+  if (f.isFile()) add(`/artworks/${f.name}`);
+for (const f of readdirSync("public/scan", { recursive: true, withFileTypes: true }))
+  if (f.isFile())
+    add(`/${join(f.parentPath, f.name).replaceAll("\\", "/").replace(/^public\//, "")}`);
 
 const missing = [];
 const todo = [];
@@ -87,7 +102,7 @@ const put = ({ path, file }) =>
     const child = spawn(
       "npx",
       [
-        "--yes", "wrangler@4", "r2", "object", "put", `${bucket}${path}`,
+        "--yes", "wrangler@4", "r2", "object", "put", `${bucketFor(path)}${path}`,
         "--file", file, "--remote",
         "--content-type", TYPES[ext] ?? "application/octet-stream",
         "--cache-control", `"${CACHE}"`,

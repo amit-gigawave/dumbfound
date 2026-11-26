@@ -6,7 +6,7 @@
  * Step-by-step guide:         docs/adding-artworks.md
  */
 
-import { assetUrl } from "./assets.ts";
+import { assetUrl, protectedModelUrl } from "./assets.ts";
 
 export interface Sculpture {
   // ---- Required ----
@@ -1149,7 +1149,8 @@ export const sculptures: Sculpture[] = [
 // in use (lib/assets.ts), every page gets the bucket's addresses instead.
 for (const work of sculptures) {
   work.thumbnail = assetUrl(work.thumbnail);
-  if (work.modelUrl) work.modelUrl = assetUrl(work.modelUrl);
+  // The master model goes through the signed-URL API when the bucket is in use.
+  if (work.modelUrl) work.modelUrl = protectedModelUrl(work.slug, work.modelUrl);
   if (work.usdzUrl) work.usdzUrl = assetUrl(work.usdzUrl);
 }
 

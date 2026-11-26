@@ -11,13 +11,21 @@
  */
 
 /** Folders under public/ that live in the bucket, under the same paths. */
-export const ASSET_DIRS = ["/sculptures/", "/thumbnails/", "/previews/", "/ar/", "/artworks/"];
+export const ASSET_DIRS = ["/hero/", "/thumbnails/", "/previews/", "/ar/", "/artworks/", "/scan/"];
 
 const BASE = (process.env.NEXT_PUBLIC_ASSET_BASE ?? "").replace(/\/+$/, "");
 
 /** `/sculptures/x.glb?v=2` → `<bucket>/sculptures/x.glb?v=2` when the bucket is in use. */
 export const assetUrl = (path: string) =>
   BASE && ASSET_DIRS.some((dir) => path.startsWith(dir)) ? BASE + path : path;
+
+/**
+ * The full-quality masters (/sculptures/) are NOT in ASSET_DIRS: in production
+ * they sit in a private bucket and are only reachable through
+ * /api/artworks/<slug>/model, which redirects to a short-lived signed URL.
+ */
+export const protectedModelUrl = (slug: string, modelUrl: string) =>
+  BASE ? `/api/artworks/${slug}/model${modelUrl.match(/\?v=\d+/)?.[0] ?? ""}` : modelUrl;
 
 /** The bucket's origin, or "" when files are served from public/. */
 export const assetBase = BASE;
