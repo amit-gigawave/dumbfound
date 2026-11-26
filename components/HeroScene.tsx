@@ -9,10 +9,11 @@ import {
   ContactShadows,
 } from "@react-three/drei";
 import * as THREE from "three";
-import { assetUrl } from "@/lib/assets";
+import { modelFile } from "@/lib/assets";
 import { heroScrollStore } from "./heroScrollStore";
 import { DRACO_PATH } from "./three/modelLoader";
 import StudioEnvironment from "./three/StudioEnvironment";
+import "@/components/three/decodeModels";
 
 const WIRE_COLOR = "#a08060";
 /** Turn (radians) on load: face and hair square to the viewer. */
@@ -47,7 +48,7 @@ const ScrollFrames = () => {
 
 /** `drawIn` false: the work appears finished, without wireframe or pop. */
 const Model = ({ drawIn }: { drawIn: boolean }) => {
-  const { scene } = useGLTF(assetUrl("/hero/dancing-shiva.glb"), DRACO_PATH);
+  const { scene } = useGLTF(modelFile("/hero/dancing-shiva.glb"), DRACO_PATH);
   const groupRef = useRef<THREE.Group>(null);
   const wireRef = useRef<THREE.Group>(null);
   const progressRef = useRef(0);

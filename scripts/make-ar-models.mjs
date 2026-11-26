@@ -8,7 +8,9 @@
 // the floor, but our models come in arbitrary units (5-48 "metres" tall). Each
 // AR copy is scaled to the work's real height (`heightCm` in lib/sculptures.ts,
 // AR_DEFAULT_CM when unknown), turned by `facing`, and rests its base on the
-// floor, centred. Textures become JPEG, which every AR viewer can read.
+// floor, centred. Textures become JPEG, which every AR viewer can read, and
+// are shrunk to AR_PX: the AR copies are public (phones download them
+// directly, unscrambled), so they must not carry full-quality textures.
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -41,19 +43,24 @@ try {
   console.warn("sharp not found: keeping the original texture format.");
 }
 
-/** WebP → JPEG. Some textures carry a colour space libvips can't convert
- *  directly, so fall back to re-encoding their raw pixels. */
-const toJpeg = async (image) => {
+/** Largest texture side in an AR copy (px). Chosen by the founder 2026-11-26. */
+const AR_PX = 1024;
+
+const fit = (img) => img.resize(AR_PX, AR_PX, { fit: "inside", withoutEnlargement: true });
+
+/** Shrinks to AR_PX and encodes as `format` (jpeg, or png to keep alpha).
+ *  Some textures carry a colour space libvips can't convert directly, so fall
+ *  back to re-encoding their raw pixels. */
+const encode = async (image, format) => {
+  const out = (img) => (format === "png" ? img.png() : img.jpeg({ quality: 85 }));
   try {
-    return await sharp(image).jpeg({ quality: 85 }).toBuffer();
+    return await out(fit(sharp(image))).toBuffer();
   } catch {
     const { data, info } = await sharp(image)
       .raw()
       .toBuffer({ resolveWithObject: true });
     const { width, height, channels } = info;
-    return sharp(data, { raw: { width, height, channels } })
-      .jpeg({ quality: 85 })
-      .toBuffer();
+    return out(fit(sharp(data, { raw: { width, height, channels } }))).toBuffer();
   }
 };
 
@@ -112,11 +119,17 @@ for (const work of works) {
 
   if (sharp) {
     for (const texture of doc.getRoot().listTextures()) {
-      if (texture.getMimeType() !== "image/webp") continue;
-      texture
-        .setImage(await toJpeg(texture.getImage()))
-        .setMimeType("image/jpeg")
-        .setURI(texture.getURI().replace(/\.webp$/i, ".jpg"));
+      const mime = texture.getMimeType();
+      if (mime === "image/webp") {
+        texture
+          .setImage(await encode(texture.getImage(), "jpeg"))
+          .setMimeType("image/jpeg")
+          .setURI(texture.getURI().replace(/\.webp$/i, ".jpg"));
+        continue;
+      }
+      const meta = await sharp(texture.getImage()).metadata();
+      if (Math.max(meta.width ?? 0, meta.height ?? 0) <= AR_PX) continue;
+      texture.setImage(await encode(texture.getImage(), mime === "image/png" ? "png" : "jpeg"));
     }
     doc
       .getRoot()

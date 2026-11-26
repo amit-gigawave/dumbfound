@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mail, Rotate3d, Search, Smartphone } from "lucide-react";
-import { assetUrl } from "@/lib/assets";
+import { modelFile } from "@/lib/assets";
 import { FIT_CARD } from "../three/modelLoader";
 
 const SculptureScene = dynamic(() => import("../SculptureScene"), { ssr: false });
@@ -63,7 +63,7 @@ const Hero = () => (
       </div>
       <figure className="grid gap-3">
         <div className="relative aspect-[4/5] overflow-hidden rounded-[14px] border border-rule bg-plate">
-          <SculptureScene url={assetUrl("/hero/about-dancing-shiva.glb")} fit={FIT_CARD} adaptiveBackground={false} />
+          <SculptureScene url={modelFile("/hero/about-dancing-shiva.glb")} fit={FIT_CARD} adaptiveBackground={false} />
         </div>
         <figcaption className="text-[13px] text-stone">
           Thota Vaikuntam, <em>Dancing Shiva</em> — turning live, in the round.

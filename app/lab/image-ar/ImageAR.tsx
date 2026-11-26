@@ -14,6 +14,9 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { DRACO_PATH } from "@/components/three/modelLoader";
 import { type WithModel } from "@/components/ARButton";
+import { installModelDecoder } from "@/lib/model-codec";
+
+installModelDecoder(GLTFLoader);
 
 export type ARWork = {
   slug: string;
