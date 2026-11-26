@@ -1,5 +1,10 @@
 # Models and thumbnails on Cloudflare R2
 
+> **Current decisions and the TODO list are in [`r2-handoff.md`](r2-handoff.md).**
+> The founder chose to show the lighter models on the site and keep the
+> full-quality masters in a private bucket; the "Protected masters" section
+> below describes the signed-URL API built before that decision.
+
 The live site doesn't serve its heavy files itself. Each work's model
 (`/sculptures/`), AR copy (`/ar/`), card preview (`/previews/`) and thumbnail
 (`/thumbnails/`, or a photo in `/artworks/`) is loaded from a Cloudflare R2
