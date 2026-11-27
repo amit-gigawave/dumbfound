@@ -9,7 +9,7 @@
  * is set on Vercel (next.config.ts turns it into MODELS_FROM_R2). Locally and
  * in the scripts models come from public/ under their plain names.
  *
- * IMAGES (thumbnails, artwork photos, /scan targets): served by the site from
+ * IMAGES (thumbnails, artwork photos): served by the site from
  * public/, unless NEXT_PUBLIC_ASSET_BASE is set (then from that address; not
  * used at the moment, because it would expose the bucket's address).
  *
@@ -19,7 +19,7 @@
 import { MODEL_MAP } from "./model-map.ts";
 
 /** Folders under public/ that can be served from NEXT_PUBLIC_ASSET_BASE. */
-export const ASSET_DIRS = ["/thumbnails/", "/artworks/", "/scan/"];
+export const ASSET_DIRS = ["/thumbnails/", "/artworks/"];
 
 /** True in production builds with R2_PUBLIC_ORIGIN set (see next.config.ts). */
 export const MODELS_FROM_R2 = process.env.MODELS_FROM_R2 === "1";

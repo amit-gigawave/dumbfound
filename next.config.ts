@@ -59,6 +59,9 @@ const immutable = [
   { key: "CDN-Cache-Control", value: "public, max-age=31536000, immutable" },
 ];
 
+/** The 8th Wall scan app (a separate project: docs/scan-8thwall.md). */
+const SCAN_APP = "https://sculpted-india-ar.vercel.app";
+
 const nextConfig: NextConfig = {
   // Inlined into server and browser code alike (lib/assets.ts).
   env: { MODELS_FROM_R2: modelsFromR2 ? "1" : "" },
@@ -84,6 +87,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/gallery", destination: "/artworks", permanent: true },
+      // Scanning moved to the 8th Wall app (docs/scan-8thwall.md); a work's
+      // own scan link is <app>/?scan=<slug>.
+      { source: "/scan", destination: SCAN_APP, permanent: false },
+      { source: "/scan8/:path*", destination: SCAN_APP, permanent: false },
       { source: "/gallery/:path*", destination: "/artworks/:path*", permanent: true },
       ...renamedArtworks.map(([from, to]) => ({
         source: `/artworks/${from}`,
@@ -125,10 +132,6 @@ const nextConfig: NextConfig = {
       },
       { source: "/thumbnails/:path*", headers: staticAsset },
       { source: "/draco/:path*", headers: staticAsset },
-      // The scan page's targets (4 MB) and pictures.
-      { source: "/scan/:path*", headers: staticAsset },
-      // The 8th Wall scan app's models, targets and config.
-      { source: "/scan8/:path*", headers: staticAsset },
     ];
   },
 };

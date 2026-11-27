@@ -1,10 +1,8 @@
-// Compiles the AR cards into public/lab/image-ar/targets.mind with MindAR's
-// own compiler, run in Chrome against the dev server (npm run dev first).
-// Keep SLUGS in the same order as CARD_SLUGS in app/lab/image-ar/page.tsx.
-//   node scripts/lab-image-ar-targets.mjs
+// Compile the AR cards into one MindAR target file, with MindAR's own
+// compiler running in Chrome against the dev server.
 import puppeteer from "puppeteer";
 import { writeFileSync } from "node:fs";
-const SLUGS = ["khanna-kc-the-bandmaster", "thota-female-head-with-polka-dot-collar", "sugandh-meri-patang", "thota-yellow-saree-lady", "thota-ruby-saree-lady"];
+const SLUGS = ["khanna-kc-the-bandmaster", "thota-female-head-with-polka-dot-collar", "sugandh-meri-patang", "thota-yellow-saree-lady"];
 const b = await puppeteer.launch({ headless: true, args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const p = await b.newPage();
 p.on("console", (m) => /progress|error/i.test(m.text()) && console.log("  page:", m.text().slice(0, 120)));

@@ -61,7 +61,7 @@ The script writes the address into `NEXT_PUBLIC_SITE_URL` in `.env.local`, which
 | `npm run add-work` | Interactive helper for photo-only works: resizes the image and adds the entry |
 | `npm run thumbnails -- [slug]` | Renders thumbnails of 3D works with Puppeteer. The dev server must be running. Leave out the slug to redo all of them |
 | `npm run ar-models -- [slug]` | Builds the AR copies of 3D works (`public/ar/`): real size from `heightCm`, facing front, on the floor |
-| `node scripts/scan-targets.mjs` | Builds the image targets of `/scan` from every 3D work's thumbnail (`public/scan/targets/`, `public/scan/targets.mind.gz`, order in `lib/scan-targets.json`). The dev server must be running; takes a few minutes. Run it after adding a work or re-rendering a thumbnail |
+| `node scripts/studio-targets.mjs --out <folder> [slug…]` / `studio-cards.mjs` | Pictures, ready-made targets and `?scan=` QR codes for the 8th Wall scan app ([docs/scan-8thwall.md](docs/scan-8thwall.md)) |
 | `npm run tunnel -- [--port 3000]` | ngrok tunnel to the dev server, for testing the AR QR code from a phone (see above) |
 | `npm run r2-sync -- [--dry-run] [--all]` | Uploads masters to the private R2 bucket and the hashed (previews scrambled) models and images to the public one, and rewrites `lib/model-map.ts`. Run it before pushing a change that refers to new files; `--prune` after the deploy removes files no longer needed. See [docs/r2-assets.md](docs/r2-assets.md) |
 | `npm run share-model -- <slug> [48h\|7d\|90m]` | Prints an expiring download link (max 7 days) for one work's full-quality model in the private R2 bucket, to send to a buyer. The site itself only shows the lighter previews. Needs the R2 keys in `.env.local`. See [docs/r2-assets.md](docs/r2-assets.md) |
@@ -78,7 +78,7 @@ The script writes the address into `NEXT_PUBLIC_SITE_URL` in `.env.local`, which
 | `/blog/feed.xml` | RSS feed of the blog |
 | `/about` | About the platform |
 | `/contact` | Artwork enquiry form: which work (optional; preselected from `?work=`), name, email and message. It opens WhatsApp (to `site.phone`) or the visitor's mail app (to `site.email`) with the message filled in |
-| `/scan` | Scan a work: point a phone at any 3D work's thumbnail (printed, on a poster or on another screen) and the work stands up out of the picture at 90 degrees, fixed to it. Pinch resizes, a drag (or a two-finger twist) turns it, a double tap or Reset puts it back; nothing else moves it. MindAR image tracking (`public/vendor/mindar-1.2.5`) against the targets from `scripts/scan-targets.mjs`, with our own pose smoothing (`app/scan/ScanAR.tsx`). Needs `https://`. Not linked anywhere yet and not indexed |
+| `/scan` | Redirects to the 8th Wall scan app (https://sculpted-india-ar.vercel.app), a separate project. Each work has its own link `?scan=<slug>`; the app gets the work and its R2 model from `/api/scan/<slug>`. See [docs/scan-8thwall.md](docs/scan-8thwall.md) |
 | `/artworks/thumb/[slug]` | Hidden page that `npm run thumbnails` renders thumbnails from |
 | `/sitemap.xml`, `/robots.txt` | Built from the catalogue by `app/sitemap.ts` and `app/robots.ts` |
 | `/lab/*` | Internal design comparison pages. They are not linked anywhere and are not indexed. `/lab/home-b.html` is a static, self-contained dark home page concept for review (`public/lab/home-b.html`, cut-out images in `public/lab/home-b/img`; 3D from `/previews` via the self-hosted model-viewer) |
@@ -137,6 +137,7 @@ public/
 docs/
   adding-artworks.md    How to add artworks and artists
   ar-qr-plan.md         Plan: scan a QR code to see a work in AR (not built yet)
+  scan-8thwall.md       Scanning a work's picture: the 8th Wall app, ?scan= links, /api/scan
   lighting-progress.md  Handoff: how the 3D works are lit, settings per work, what is open
   session-2026-11-17.md Record of the 2026-11-17 session and its to-dos (new models, lighting)
 ```

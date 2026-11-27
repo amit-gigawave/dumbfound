@@ -37,7 +37,7 @@ same is true of Sketchfab). The AR copies are plain by necessity; their
 | Preview (cards, artwork page, all viewers) | public bucket, served as `/m/` | `m/<hash>.bin` | **yes** |
 | Hero / About models | public bucket, served as `/m/` | `m/<hash>.bin` | **yes** |
 | AR copy (1024 px, real size) | public bucket, served as `/m/` | `m/<hash>.glb` | no (phones need it) |
-| Thumbnails, artwork photos, `/scan` targets | the site's `public/` (also copied to the bucket) | unchanged | no |
+| Thumbnails, artwork photos | the site's `public/` (also copied to the bucket) | unchanged | no |
 
 `<hash>` = the first 32 hex characters of the uploaded file's SHA-256: not
 guessable, and a changed model gets a new name (so these files are cached for
@@ -61,9 +61,8 @@ a year). `lib/model-map.ts` (generated, committed) maps each site path to its
   patches a loader class so it unscrambles files that start with `DFTM` and
   leaves normal GLBs alone. Installed for drei's `useGLTF` by importing
   `components/three/decodeModels.ts` (SculptureScene, HeroScene, modelLoader,
-  LightingLab) and directly in `app/scan/ScanAR.tsx` and
-  `app/lab/image-ar/ImageAR.tsx`. **A new component that loads models must do
-  the same**, or it gets a scrambled file it can't read.
+  LightingLab). **A new component that loads models must do the same**, or
+  it gets a scrambled file it can't read.
 - **`scripts/make-ar-models.mjs`**: AR copies shrink textures to 1024 px.
 
 ## Adding or replacing a model
@@ -138,7 +137,7 @@ and `R2_PRIVATE_BUCKET` in `.env.local`. Never on Vercel.
 
 ## Not moved / not covered
 
-- The Draco decoder (`/draco/`), `/vendor/` (MindAR, model-viewer) and the lab
+- The Draco decoder (`/draco/`), `/vendor/` (model-viewer) and the lab
   HTML pages stay on the site.
-- `/scan8` (8th Wall) still points at `/ar/<slug>.glb`, which is hidden in
-  production now; it's out of scope (8th Wall's hosted platform is retired).
+- Scanning is the separate 8th Wall app (docs/scan-8thwall.md): it loads AR
+  copies from `/m/<hash>.glb` here (CORS allowed) via `/api/scan/<slug>`.

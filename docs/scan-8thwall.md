@@ -1,0 +1,71 @@
+# Scanning a work: the 8th Wall app
+
+Scanning a work's picture is done by a separate 8th Wall app, not by this
+site. As of 2026-11-27 the site's own MindAR scanner (`/scan`, `/scan8`,
+`/lab/image-ar`) is removed, and `/scan` redirects to the app.
+
+| | |
+|---|---|
+| App | https://sculpted-india-ar.vercel.app (Vercel project `sculpted-india-ar`) |
+| Source | `C:\Users\Tharu\Documents\8th Wall\Sculpted_India` (8th Wall / Niantic Studio project, own git repo; how-to in its `src/scan-controller.README.md`) |
+| Engine | the self-hosted open 8th Wall engine (`@8thwall/engine-binary`), no app key |
+| Print material | `C:\Users\Tharu\Documents\8th Wall\Sculpted_India_all` (`print/`, `qr/`, `cards.csv`) |
+
+## One work per link
+
+Each work has its own link: `https://sculpted-india-ar.vercel.app/?scan=<slug>`.
+The link loads that work's picture target only, so it opens nothing else.
+The first printed cards carry `?work=<slug>`, which is read the same way.
+Opened without a link, the app says so and points to `/artworks`.
+
+After the work is placed on its picture, **Back to the artwork** returns to
+`/artworks/<slug>` on this site.
+
+## What comes from where
+
+```
+phone ──?scan=<slug>──► 8th Wall app
+                         ├─ image-targets/<slug>.json   (in the app; added in the 8th Wall editor)
+                         └─ GET <site>/api/scan/<slug>  (this site: app/api/scan/[slug]/route.ts)
+                              → { slug, title, artist, page, model }
+                                                         model = <site>/m/<hash>.glb → R2
+```
+
+- **Picture targets** live in the 8th Wall project and are added in the
+  8th Wall editor. **The target's name must be the work's slug.**
+- **`/api/scan/<slug>`** (static, one file per 3D work; unknown slug → 404)
+  gives the title, artist, the work's page and its **AR copy on R2**: the
+  hashed `/m/<hash>.glb` from `lib/model-map.ts`, never a local file, so even
+  a local test of the app loads it from R2. `<site>` is the live site
+  (`VERCEL_PROJECT_PRODUCTION_URL`, or `SCAN_MODEL_ORIGIN`, default
+  `https://dft-sculpture.vercel.app`).
+- `/m/` files send `Access-Control-Allow-Origin: *` (next.config.ts) so the app,
+  on its own domain, can load them. The bucket's address stays hidden.
+- No model ships with the app. A model updated here (`npm run ar-models`,
+  `npm run r2-sync`, deploy) shows in the app within minutes, without
+  rebuilding the app.
+
+## Adding a work to the scanner
+
+1. The work is on the site with its AR copy on R2 (`docs/adding-artworks.md`,
+   `docs/r2-assets.md`), and the site is deployed.
+2. Picture to print and upload: `node scripts/studio-targets.mjs --out "<folder>" <slug>`
+   (writes `print/<slug>.jpg`, plus a ready-made target in `image-targets/`).
+3. In the 8th Wall editor: add an Image Target from that picture and **name it
+   `<slug>`**. (Or copy the ready-made `image-targets/<slug>*` files into the
+   project's `image-targets/`.)
+4. Deploy the app: `./deploy.sh` in the app folder (Git Bash).
+5. QR code for the card: `node scripts/studio-cards.mjs --out "<folder>" <slug>`
+   (links to `?scan=<slug>`).
+
+## Order when both change
+
+The site first (the app asks it for every work), then the app.
+
+## Limits
+
+- The engine watches only a few targets at once (8 blanked the camera); one
+  target per link avoids that entirely.
+- The camera needs `https://` on a phone.
+- Placement needs world tracking; the work stays where it was placed after the
+  picture leaves view.

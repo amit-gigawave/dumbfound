@@ -14,7 +14,7 @@
 //   private bucket (R2_PRIVATE_BUCKET)  /sculptures/<slug>.glb  full-quality masters
 //   public bucket  (R2_BUCKET)          /m/<hash>.bin   previews + hero models, scrambled
 //                                       /m/<hash>.glb   AR copies (plain: phones read them)
-//                                       /thumbnails/, /artworks/, /scan/  images
+//                                       /thumbnails/, /artworks/  images
 // <hash> is the first 32 hex of the uploaded file's SHA-256, so names can't be
 // guessed and a changed model gets a new name. The site serves /m/ from its own
 // domain (next.config.ts). Scrambling: lib/model-codec.ts.
@@ -89,9 +89,6 @@ for (const w of works) {
 for (const f of readdirSync("public/thumbnails")) addPlain(`/thumbnails/${f}`);
 for (const f of readdirSync("public/artworks", { withFileTypes: true }))
   if (f.isFile()) addPlain(`/artworks/${f.name}`);
-for (const f of readdirSync("public/scan", { recursive: true, withFileTypes: true }))
-  if (f.isFile())
-    addPlain(`/${join(f.parentPath, f.name).replaceAll("\\", "/").replace(/^public\//, "")}`);
 
 // 2. Models the site shows: hashed names; previews and hero models scrambled.
 const outDir = join(tmpdir(), "dft-r2-models");
