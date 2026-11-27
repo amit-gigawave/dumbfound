@@ -138,6 +138,7 @@ docs/
   adding-artworks.md    How to add artworks and artists
   ar-qr-plan.md         Plan: scan a QR code to see a work in AR (not built yet)
   scan-8thwall.md       Scanning a work's picture: the 8th Wall app, ?scan= links, /api/scan
+  architecture-components.html / .png   Diagram: every link, its components, how the 3D parts talk, the scan app
   lighting-progress.md  Handoff: how the 3D works are lit, settings per work, what is open
   session-2026-11-17.md Record of the 2026-11-17 session and its to-dos (new models, lighting)
 ```

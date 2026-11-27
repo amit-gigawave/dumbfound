@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sculpted India: links and components</title>
+<style>
+  html, body { margin: 0; background: #f7f6f3; }
+  svg { display: block; width: 100%; max-width: 2000px; height: auto; margin: 0 auto;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .title { font-size: 40px; font-weight: 700; fill: #1b1b1b; }
+  .sub   { font-size: 20px; fill: #555; }
+  .panel { font-size: 28px; font-weight: 700; fill: #1b1b1b; }
+  .route { font-family: Consolas, "Cascadia Mono", monospace; font-size: 20px; font-weight: 700; fill: #1b1b1b; }
+  .bt    { font-size: 24px; font-weight: 700; fill: #1b1b1b; }
+  .nt    { font-size: 19px; font-weight: 700; fill: #1b1b1b; }
+  .ns    { font-size: 15px; fill: #444; }
+  .chip  { font-family: Consolas, "Cascadia Mono", monospace; font-size: 15px; fill: #222; }
+  .tiny  { font-size: 12px; fill: #777; letter-spacing: .04em; }
+  .lab   { font-size: 16px; fill: #444; }
+  .note  { font-size: 16px; fill: #555; }
+  .arrow  { stroke: #444; stroke-width: 2.4; fill: none; marker-end: url(#ah); }
+  .arrowp { stroke: #6c47c7; stroke-width: 2.4; fill: none; stroke-dasharray: 9 6; marker-end: url(#ahp); }
+  .yellow { fill: #fff3d6; stroke: #d4a017; }
+  .green  { fill: #e5f5e9; stroke: #2e8b57; }
+  .blue   { fill: #e3eefc; stroke: #2f6db5; }
+  .red    { fill: #fde2e2; stroke: #c62828; }
+  .purple { fill: #efe9fc; stroke: #6c47c7; }
+  .grey   { fill: #ececec; stroke: #777; }
+  rect.box { stroke-width: 2; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 3364" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c47c7"/></marker>
+  </defs>
+  <text x="40" y="66" class="title" >Sculpted India: links, components and how they talk</text>
+  <text x="40" y="104" class="sub" >Panel A: what is behind every link of the website. Panel B: how the 3D components call each other, down to R2. Panel C: the scan app.</text>
+  <rect class="box grey" x="40" y="132" width="26" height="22" rx="6"/>
+  <text x="76" y="150" class="lab" >layout / shared page parts</text>
+  <rect class="box blue" x="349" y="132" width="26" height="22" rx="6"/>
+  <text x="385" y="150" class="lab" >page content</text>
+  <rect class="box green" x="533" y="132" width="26" height="22" rx="6"/>
+  <text x="569" y="150" class="lab" >gallery (cards, filters, views)</text>
+  <rect class="box purple" x="887" y="132" width="26" height="22" rx="6"/>
+  <text x="923" y="150" class="lab" >3D and AR</text>
+  <rect class="box yellow" x="1044" y="132" width="26" height="22" rx="6"/>
+  <text x="1080" y="150" class="lab" >data (lib/)</text>
+  <rect class="box red" x="1219" y="132" width="26" height="22" rx="6"/>
+  <text x="1255" y="150" class="lab" >server route / rewrite</text>
+  <text x="40" y="200" class="panel" >A.  Website: every link, and the components and data behind it</text>
+  <text x="40" y="240" class="note" >Chips are files in components/ (or lib/). An arrow inside a chip (→) means the first one renders the second.</text>
+  <rect class="box grey" x="40" y="262" width="1920" height="78" rx="12"/>
+  <text x="58" y="292" class="route" >Every page</text>
+  <text x="190" y="292" class="note" >app/layout.tsx wraps all links below</text>
+  <rect class="box grey" x="58" y="302" width="73" height="28" rx="8"/>
+  <text x="69" y="321" class="chip" >Navbar</text>
+  <rect class="box grey" x="139" y="302" width="123" height="28" rx="8"/>
+  <text x="150" y="321" class="chip" >→ MobileMenu</text>
+  <rect class="box grey" x="270" y="302" width="140" height="28" rx="8"/>
+  <text x="281" y="321" class="chip" >→ SearchDialog</text>
+  <rect class="box yellow" x="418" y="302" width="107" height="28" rx="8"/>
+  <text x="429" y="321" class="chip" >lib/search</text>
+  <rect class="box grey" x="533" y="302" width="73" height="28" rx="8"/>
+  <text x="544" y="321" class="chip" >Footer</text>
+  <rect class="box grey" x="614" y="302" width="115" height="28" rx="8"/>
+  <text x="625" y="321" class="chip" >EnquiryBand</text>
+  <rect class="box grey" x="737" y="302" width="140" height="28" rx="8"/>
+  <text x="748" y="321" class="chip" >RevealObserver</text>
+  <rect class="box grey" x="885" y="302" width="216" height="28" rx="8"/>
+  <text x="896" y="321" class="chip" >PageHeader (most pages)</text>
+  <rect class="box grey" x="40" y="362" width="940" height="170" rx="12"/>
+  <rect x="40" y="362" width="940" height="170" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="392" class="route" >/</text>
+  <text x="88" y="392" class="note" >home: hero, works, artists, events</text>
+  <text x="58" y="425" class="tiny" >components</text>
+  <rect class="box purple" x="144" y="406" width="107" height="28" rx="8"/>
+  <text x="155" y="425" class="chip" >HeroScroll</text>
+  <rect class="box purple" x="259" y="406" width="115" height="28" rx="8"/>
+  <text x="270" y="425" class="chip" >→ HeroScene</text>
+  <rect class="box blue" x="382" y="406" width="90" height="28" rx="8"/>
+  <text x="393" y="425" class="chip" >Magnetic</text>
+  <rect class="box green" x="480" y="406" width="107" height="28" rx="8"/>
+  <text x="491" y="425" class="chip" >ArtistTile</text>
+  <rect class="box green" x="595" y="406" width="115" height="28" rx="8"/>
+  <text x="606" y="425" class="chip" >ArtworkTile</text>
+  <rect class="box green" x="718" y="406" width="123" height="28" rx="8"/>
+  <text x="729" y="425" class="chip" >ToScaleShelf</text>
+  <rect class="box green" x="144" y="442" width="132" height="28" rx="8"/>
+  <text x="155" y="461" class="chip" >SectionHeader</text>
+  <rect class="box blue" x="284" y="442" width="115" height="28" rx="8"/>
+  <text x="295" y="461" class="chip" >EventStatus</text>
+  <rect class="box blue" x="407" y="442" width="90" height="28" rx="8"/>
+  <text x="418" y="461" class="chip" >DateTile</text>
+  <text x="58" y="501" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="482" width="107" height="28" rx="8"/>
+  <text x="155" y="501" class="chip" >sculptures</text>
+  <rect class="box yellow" x="259" y="482" width="81" height="28" rx="8"/>
+  <text x="270" y="501" class="chip" >artists</text>
+  <rect class="box yellow" x="348" y="482" width="73" height="28" rx="8"/>
+  <text x="359" y="501" class="chip" >events</text>
+  <rect class="box yellow" x="429" y="482" width="65" height="28" rx="8"/>
+  <text x="440" y="501" class="chip" >about</text>
+  <rect class="box yellow" x="502" y="482" width="132" height="28" rx="8"/>
+  <text x="513" y="501" class="chip" >concept-works</text>
+  <rect class="box grey" x="40" y="546" width="940" height="134" rx="12"/>
+  <rect x="40" y="546" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="576" class="route" >/about</text>
+  <text x="144" y="576" class="note" >the platform</text>
+  <text x="58" y="609" class="tiny" >components</text>
+  <rect class="box grey" x="144" y="590" width="107" height="28" rx="8"/>
+  <text x="155" y="609" class="chip" >PageHeader</text>
+  <rect class="box blue" x="259" y="590" width="98" height="28" rx="8"/>
+  <text x="270" y="609" class="chip" >Manifesto</text>
+  <rect class="box blue" x="365" y="590" width="123" height="28" rx="8"/>
+  <text x="376" y="609" class="chip" >StaggerStory</text>
+  <text x="58" y="649" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="630" width="65" height="28" rx="8"/>
+  <text x="155" y="649" class="chip" >about</text>
+  <rect class="box yellow" x="217" y="630" width="56" height="28" rx="8"/>
+  <text x="228" y="649" class="chip" >site</text>
+  <rect class="box grey" x="40" y="694" width="940" height="134" rx="12"/>
+  <rect x="40" y="694" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="724" class="route" >/artists</text>
+  <text x="166" y="724" class="note" >all artists</text>
+  <text x="58" y="757" class="tiny" >components</text>
+  <rect class="box grey" x="144" y="738" width="107" height="28" rx="8"/>
+  <text x="155" y="757" class="chip" >PageHeader</text>
+  <rect class="box green" x="259" y="738" width="107" height="28" rx="8"/>
+  <text x="270" y="757" class="chip" >ArtistTile</text>
+  <text x="58" y="797" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="778" width="81" height="28" rx="8"/>
+  <text x="155" y="797" class="chip" >artists</text>
+  <rect class="box grey" x="40" y="842" width="940" height="134" rx="12"/>
+  <rect x="40" y="842" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="872" class="route" >/artists/[slug]</text>
+  <text x="245" y="872" class="note" >one artist: CV, works, shows, writing</text>
+  <text x="58" y="905" class="tiny" >components</text>
+  <rect class="box blue" x="144" y="886" width="157" height="28" rx="8"/>
+  <text x="155" y="905" class="chip" >ArtistSectionNav</text>
+  <rect class="box green" x="309" y="886" width="115" height="28" rx="8"/>
+  <text x="320" y="905" class="chip" >ArtistWorks</text>
+  <rect class="box green" x="432" y="886" width="132" height="28" rx="8"/>
+  <text x="443" y="905" class="chip" >→ ArtworkTile</text>
+  <rect class="box green" x="572" y="886" width="140" height="28" rx="8"/>
+  <text x="583" y="905" class="chip" >→ ToScaleShelf</text>
+  <text x="58" y="945" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="926" width="81" height="28" rx="8"/>
+  <text x="155" y="945" class="chip" >artists</text>
+  <rect class="box yellow" x="233" y="926" width="107" height="28" rx="8"/>
+  <text x="244" y="945" class="chip" >sculptures</text>
+  <rect class="box yellow" x="348" y="926" width="73" height="28" rx="8"/>
+  <text x="359" y="945" class="chip" >events</text>
+  <rect class="box yellow" x="429" y="926" width="56" height="28" rx="8"/>
+  <text x="440" y="945" class="chip" >blog</text>
+  <rect class="box yellow" x="493" y="926" width="149" height="28" rx="8"/>
+  <text x="504" y="945" class="chip" >catalogue-order</text>
+  <rect class="box yellow" x="650" y="926" width="132" height="28" rx="8"/>
+  <text x="661" y="945" class="chip" >concept-works</text>
+  <rect class="box grey" x="40" y="990" width="940" height="170" rx="12"/>
+  <rect x="40" y="990" width="940" height="170" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="1020" class="route" >/artworks</text>
+  <text x="177" y="1020" class="note" >view 1: Cards (the default)</text>
+  <text x="58" y="1053" class="tiny" >components</text>
+  <rect class="box grey" x="144" y="1034" width="107" height="28" rx="8"/>
+  <text x="155" y="1053" class="chip" >PageHeader</text>
+  <rect class="box green" x="259" y="1034" width="107" height="28" rx="8"/>
+  <text x="270" y="1053" class="chip" >ViewSwitch</text>
+  <rect class="box green" x="374" y="1034" width="115" height="28" rx="8"/>
+  <text x="385" y="1053" class="chip" >ArtistPills</text>
+  <rect class="box green" x="497" y="1034" width="123" height="28" rx="8"/>
+  <text x="508" y="1053" class="chip" >ArtistFilter</text>
+  <rect class="box green" x="628" y="1034" width="115" height="28" rx="8"/>
+  <text x="639" y="1053" class="chip" >ShuffleGrid</text>
+  <rect class="box green" x="751" y="1034" width="115" height="28" rx="8"/>
+  <text x="762" y="1053" class="chip" >ArtworkTile</text>
+  <rect class="box purple" x="144" y="1070" width="132" height="28" rx="8"/>
+  <text x="155" y="1089" class="chip" >→ TilePreview</text>
+  <rect class="box green" x="284" y="1070" width="132" height="28" rx="8"/>
+  <text x="295" y="1089" class="chip" >SectionHeader</text>
+  <text x="58" y="1129" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="1110" width="107" height="28" rx="8"/>
+  <text x="155" y="1129" class="chip" >sculptures</text>
+  <rect class="box yellow" x="259" y="1110" width="149" height="28" rx="8"/>
+  <text x="270" y="1129" class="chip" >catalogue-order</text>
+  <rect class="box yellow" x="416" y="1110" width="81" height="28" rx="8"/>
+  <text x="427" y="1129" class="chip" >artists</text>
+  <rect class="box grey" x="40" y="1174" width="940" height="134" rx="12"/>
+  <rect x="40" y="1174" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="1204" class="route" >/artworks?view=spotlight</text>
+  <text x="345" y="1204" class="note" >view 2: one work per screen</text>
+  <text x="58" y="1237" class="tiny" >components</text>
+  <rect class="box green" x="144" y="1218" width="107" height="28" rx="8"/>
+  <text x="155" y="1237" class="chip" >ViewSwitch</text>
+  <rect class="box green" x="259" y="1218" width="98" height="28" rx="8"/>
+  <text x="270" y="1237" class="chip" >Spotlight</text>
+  <rect class="box purple" x="365" y="1218" width="157" height="28" rx="8"/>
+  <text x="376" y="1237" class="chip" >→ SculptureScene</text>
+  <text x="58" y="1277" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="1258" width="132" height="28" rx="8"/>
+  <text x="155" y="1277" class="chip" >concept-works</text>
+  <rect class="box grey" x="40" y="1322" width="940" height="134" rx="12"/>
+  <rect x="40" y="1322" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="1352" class="route" >/artworks?view=scale</text>
+  <text x="301" y="1352" class="note" >view 3: True scale, side by side</text>
+  <text x="58" y="1385" class="tiny" >components</text>
+  <rect class="box green" x="144" y="1366" width="107" height="28" rx="8"/>
+  <text x="155" y="1385" class="chip" >ViewSwitch</text>
+  <rect class="box green" x="259" y="1366" width="98" height="28" rx="8"/>
+  <text x="270" y="1385" class="chip" >TrueScale</text>
+  <rect class="box green" x="365" y="1366" width="123" height="28" rx="8"/>
+  <text x="376" y="1385" class="chip" >→ ArtistDial</text>
+  <rect class="box purple" x="496" y="1366" width="157" height="28" rx="8"/>
+  <text x="507" y="1385" class="chip" >→ SculptureScene</text>
+  <text x="58" y="1425" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="1406" width="132" height="28" rx="8"/>
+  <text x="155" y="1425" class="chip" >concept-works</text>
+  <rect class="box grey" x="40" y="1470" width="940" height="170" rx="12"/>
+  <rect x="40" y="1470" width="940" height="170" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="58" y="1500" class="route" >/artworks/[slug]</text>
+  <text x="256" y="1500" class="note" >one work: viewer, details, AR</text>
+  <text x="58" y="1533" class="tiny" >components</text>
+  <rect class="box purple" x="144" y="1514" width="123" height="28" rx="8"/>
+  <text x="155" y="1533" class="chip" >ArtworkStage</text>
+  <rect class="box purple" x="275" y="1514" width="157" height="28" rx="8"/>
+  <text x="286" y="1533" class="chip" >→ SculptureScene</text>
+  <rect class="box purple" x="440" y="1514" width="107" height="28" rx="8"/>
+  <text x="451" y="1533" class="chip" >→ ARButton</text>
+  <rect class="box purple" x="555" y="1514" width="123" height="28" rx="8"/>
+  <text x="566" y="1533" class="chip" >→ WebXRStage</text>
+  <rect class="box green" x="686" y="1514" width="199" height="28" rx="8"/>
+  <text x="697" y="1533" class="chip" >ArtworkTile (more by)</text>
+  <rect class="box green" x="144" y="1550" width="115" height="28" rx="8"/>
+  <text x="155" y="1569" class="chip" >ShareButton</text>
+  <rect class="box green" x="267" y="1550" width="132" height="28" rx="8"/>
+  <text x="278" y="1569" class="chip" >SectionHeader</text>
+  <rect class="box red" x="407" y="1550" width="149" height="28" rx="8"/>
+  <text x="418" y="1569" class="chip" >opengraph-image</text>
+  <text x="58" y="1609" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="144" y="1590" width="107" height="28" rx="8"/>
+  <text x="155" y="1609" class="chip" >sculptures</text>
+  <rect class="box yellow" x="259" y="1590" width="81" height="28" rx="8"/>
+  <text x="270" y="1609" class="chip" >artists</text>
+  <rect class="box yellow" x="348" y="1590" width="149" height="28" rx="8"/>
+  <text x="359" y="1609" class="chip" >catalogue-order</text>
+  <rect class="box yellow" x="505" y="1590" width="56" height="28" rx="8"/>
+  <text x="516" y="1609" class="chip" >site</text>
+  <rect class="box grey" x="1020" y="362" width="940" height="134" rx="12"/>
+  <rect x="1020" y="362" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="392" class="route" >/events</text>
+  <text x="1135" y="392" class="note" >shows and dates</text>
+  <text x="1038" y="425" class="tiny" >components</text>
+  <rect class="box grey" x="1124" y="406" width="107" height="28" rx="8"/>
+  <text x="1135" y="425" class="chip" >PageHeader</text>
+  <rect class="box green" x="1239" y="406" width="132" height="28" rx="8"/>
+  <text x="1250" y="425" class="chip" >SectionHeader</text>
+  <rect class="box blue" x="1379" y="406" width="115" height="28" rx="8"/>
+  <text x="1390" y="425" class="chip" >EventStatus</text>
+  <rect class="box blue" x="1502" y="406" width="140" height="28" rx="8"/>
+  <text x="1513" y="425" class="chip" >CalendarButton</text>
+  <rect class="box blue" x="1650" y="406" width="90" height="28" rx="8"/>
+  <text x="1661" y="425" class="chip" >DateTile</text>
+  <text x="1038" y="465" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="446" width="73" height="28" rx="8"/>
+  <text x="1135" y="465" class="chip" >events</text>
+  <rect class="box yellow" x="1205" y="446" width="81" height="28" rx="8"/>
+  <text x="1216" y="465" class="chip" >artists</text>
+  <rect class="box yellow" x="1294" y="446" width="107" height="28" rx="8"/>
+  <text x="1305" y="465" class="chip" >sculptures</text>
+  <rect class="box grey" x="1020" y="510" width="940" height="134" rx="12"/>
+  <rect x="1020" y="510" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="540" class="route" >/blog  ·  /blog/[slug]</text>
+  <text x="1303" y="540" class="note" >writing</text>
+  <text x="1038" y="573" class="tiny" >components</text>
+  <rect class="box grey" x="1124" y="554" width="107" height="28" rx="8"/>
+  <text x="1135" y="573" class="chip" >PageHeader</text>
+  <rect class="box blue" x="1239" y="554" width="90" height="28" rx="8"/>
+  <text x="1250" y="573" class="chip" >RichText</text>
+  <rect class="box blue" x="1337" y="554" width="73" height="28" rx="8"/>
+  <text x="1348" y="573" class="chip" >JsonLd</text>
+  <rect class="box green" x="1418" y="554" width="115" height="28" rx="8"/>
+  <text x="1429" y="573" class="chip" >ArtworkTile</text>
+  <rect class="box red" x="1541" y="554" width="140" height="28" rx="8"/>
+  <text x="1552" y="573" class="chip" >/blog/feed.xml</text>
+  <text x="1038" y="613" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="594" width="56" height="28" rx="8"/>
+  <text x="1135" y="613" class="chip" >blog</text>
+  <rect class="box yellow" x="1188" y="594" width="73" height="28" rx="8"/>
+  <text x="1199" y="613" class="chip" >jsonLd</text>
+  <rect class="box yellow" x="1269" y="594" width="107" height="28" rx="8"/>
+  <text x="1280" y="613" class="chip" >sculptures</text>
+  <rect class="box yellow" x="1384" y="594" width="81" height="28" rx="8"/>
+  <text x="1395" y="613" class="chip" >artists</text>
+  <rect class="box grey" x="1020" y="658" width="940" height="134" rx="12"/>
+  <rect x="1020" y="658" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="688" class="route" >/contact</text>
+  <text x="1146" y="688" class="note" >enquiry (hands off to WhatsApp or mail)</text>
+  <text x="1038" y="721" class="tiny" >components</text>
+  <rect class="box grey" x="1124" y="702" width="107" height="28" rx="8"/>
+  <text x="1135" y="721" class="chip" >PageHeader</text>
+  <rect class="box blue" x="1239" y="702" width="81" height="28" rx="8"/>
+  <text x="1250" y="721" class="chip" >Contact</text>
+  <rect class="box blue" x="1328" y="702" width="123" height="28" rx="8"/>
+  <text x="1339" y="721" class="chip" >ContactCards</text>
+  <rect class="box green" x="1459" y="702" width="132" height="28" rx="8"/>
+  <text x="1470" y="721" class="chip" >SectionHeader</text>
+  <text x="1038" y="761" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="742" width="56" height="28" rx="8"/>
+  <text x="1135" y="761" class="chip" >site</text>
+  <rect class="box yellow" x="1188" y="742" width="107" height="28" rx="8"/>
+  <text x="1199" y="761" class="chip" >sculptures</text>
+  <rect class="box yellow" x="1303" y="742" width="81" height="28" rx="8"/>
+  <text x="1314" y="761" class="chip" >artists</text>
+  <rect class="box yellow" x="1392" y="742" width="73" height="28" rx="8"/>
+  <text x="1403" y="761" class="chip" >events</text>
+  <rect class="box red" x="1020" y="806" width="940" height="134" rx="12"/>
+  <rect x="1020" y="806" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="836" class="route" >/api/scan/[slug]</text>
+  <text x="1236" y="836" class="note" >one work for the scan app (JSON, CORS *)</text>
+  <text x="1038" y="869" class="tiny" >components</text>
+  <rect class="box red" x="1124" y="850" width="207" height="28" rx="8"/>
+  <text x="1135" y="869" class="chip" >route.ts (server only)</text>
+  <text x="1038" y="909" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="890" width="107" height="28" rx="8"/>
+  <text x="1135" y="909" class="chip" >sculptures</text>
+  <rect class="box yellow" x="1239" y="890" width="81" height="28" rx="8"/>
+  <text x="1250" y="909" class="chip" >artists</text>
+  <rect class="box yellow" x="1328" y="890" width="98" height="28" rx="8"/>
+  <text x="1339" y="909" class="chip" >model-map</text>
+  <rect class="box red" x="1020" y="954" width="940" height="134" rx="12"/>
+  <rect x="1020" y="954" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="984" class="route" >/m/&lt;hash&gt;.bin  |  .glb</text>
+  <text x="1303" y="984" class="note" >every 3D model; no component</text>
+  <text x="1038" y="1017" class="tiny" >components</text>
+  <rect class="box red" x="1124" y="998" width="224" height="28" rx="8"/>
+  <text x="1135" y="1017" class="chip" >next.config rewrite → R2</text>
+  <rect class="box red" x="1356" y="998" width="199" height="28" rx="8"/>
+  <text x="1367" y="1017" class="chip" >CORS *, cached a year</text>
+  <text x="1038" y="1057" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="1038" width="98" height="28" rx="8"/>
+  <text x="1135" y="1057" class="chip" >model-map</text>
+  <rect class="box red" x="1020" y="1102" width="940" height="94" rx="12"/>
+  <rect x="1020" y="1102" width="940" height="94" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="1132" class="route" >/scan  ·  /scan8</text>
+  <text x="1236" y="1132" class="note" >old addresses</text>
+  <text x="1038" y="1165" class="tiny" >components</text>
+  <rect class="box red" x="1124" y="1146" width="182" height="28" rx="8"/>
+  <text x="1135" y="1165" class="chip" >redirect → scan app</text>
+  <rect class="box grey" x="1020" y="1210" width="940" height="134" rx="12"/>
+  <rect x="1020" y="1210" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="1240" class="route" >/artworks/thumb/[slug]</text>
+  <text x="1303" y="1240" class="note" >hidden: renders thumbnails (npm run thumbnails)</text>
+  <text x="1038" y="1273" class="tiny" >components</text>
+  <rect class="box purple" x="1124" y="1254" width="140" height="28" rx="8"/>
+  <text x="1135" y="1273" class="chip" >ThumbnailStage</text>
+  <rect class="box purple" x="1272" y="1254" width="157" height="28" rx="8"/>
+  <text x="1283" y="1273" class="chip" >→ SculptureScene</text>
+  <text x="1038" y="1313" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="1294" width="107" height="28" rx="8"/>
+  <text x="1135" y="1313" class="chip" >sculptures</text>
+  <rect class="box grey" x="1020" y="1358" width="940" height="134" rx="12"/>
+  <rect x="1020" y="1358" width="940" height="134" rx="12" fill="#fff" fill-opacity="0.65" stroke="none"/>
+  <text x="1038" y="1388" class="route" >/lab/*  ·  /api/lab/look</text>
+  <text x="1325" y="1388" class="note" >internal tools: not linked, not indexed</text>
+  <text x="1038" y="1421" class="tiny" >components</text>
+  <rect class="box blue" x="1124" y="1402" width="73" height="28" rx="8"/>
+  <text x="1135" y="1421" class="chip" >viewer</text>
+  <rect class="box blue" x="1205" y="1402" width="123" height="28" rx="8"/>
+  <text x="1216" y="1421" class="chip" >look tweaker</text>
+  <rect class="box blue" x="1336" y="1402" width="90" height="28" rx="8"/>
+  <text x="1347" y="1421" class="chip" >lighting</text>
+  <rect class="box blue" x="1434" y="1402" width="65" height="28" rx="8"/>
+  <text x="1445" y="1421" class="chip" >dials</text>
+  <rect class="box blue" x="1507" y="1402" width="65" height="28" rx="8"/>
+  <text x="1518" y="1421" class="chip" >cards</text>
+  <text x="1038" y="1461" class="tiny" >data (lib/)</text>
+  <rect class="box yellow" x="1124" y="1442" width="107" height="28" rx="8"/>
+  <text x="1135" y="1461" class="chip" >sculptures</text>
+  <text x="40" y="1694" class="panel" >B.  How the 3D components talk to each other</text>
+  <text x="40" y="1722" class="note" >Reads left to right: the page parts that show a work, the shared 3D scene, the loading helpers, and where the model file comes from. Every entry component gets the work (model, facing, height) from lib/sculptures.</text>
+  <rect class="box purple" x="40" y="1754" width="250" height="88" rx="10"/>
+  <text x="54" y="1782" class="nt" >HeroScroll</text>
+  <text x="54" y="1804" class="ns" >home hero, driven by scroll</text>
+  <rect class="box green" x="40" y="1866" width="250" height="88" rx="10"/>
+  <text x="54" y="1894" class="nt" >ArtworkTile</text>
+  <text x="54" y="1916" class="ns" >hover loads · drag turns</text>
+  <rect class="box green" x="40" y="1978" width="250" height="88" rx="10"/>
+  <text x="54" y="2006" class="nt" >Spotlight</text>
+  <text x="54" y="2028" class="ns" >one work per screen</text>
+  <rect class="box green" x="40" y="2090" width="250" height="88" rx="10"/>
+  <text x="54" y="2118" class="nt" >TrueScale</text>
+  <text x="54" y="2140" class="ns" >all works side by side</text>
+  <rect class="box purple" x="40" y="2202" width="250" height="88" rx="10"/>
+  <text x="54" y="2230" class="nt" >ThumbnailStage</text>
+  <text x="54" y="2252" class="ns" >renders the thumbnails</text>
+  <rect class="box purple" x="40" y="2314" width="250" height="88" rx="10"/>
+  <text x="54" y="2342" class="nt" >ArtworkStage</text>
+  <text x="54" y="2364" class="ns" >viewer on the artwork page</text>
+  <rect class="box purple" x="40" y="2426" width="250" height="88" rx="10"/>
+  <text x="54" y="2454" class="nt" >ARButton</text>
+  <text x="54" y="2476" class="ns" >"View in AR" button</text>
+  <rect class="box grey" x="40" y="2538" width="250" height="88" rx="10"/>
+  <text x="54" y="2566" class="nt" >Phone AR apps</text>
+  <text x="54" y="2588" class="ns" >Scene Viewer · Quick Look</text>
+  <rect class="box purple" x="340" y="1754" width="250" height="88" rx="10"/>
+  <text x="354" y="1782" class="nt" >HeroScene</text>
+  <text x="354" y="1804" class="ns" >hero 3D + scroll store</text>
+  <rect class="box purple" x="340" y="1866" width="250" height="88" rx="10"/>
+  <text x="354" y="1894" class="nt" >TilePreview</text>
+  <text x="354" y="1916" class="ns" >draws into a 2D canvas</text>
+  <text x="354" y="1934" class="ns" >through the shared renderer</text>
+  <rect class="box purple" x="340" y="2426" width="250" height="88" rx="10"/>
+  <text x="354" y="2454" class="nt" >WebXRStage</text>
+  <text x="354" y="2476" class="ns" >ARCore session</text>
+  <text x="354" y="2494" class="ns" >(desktop shows a QR)</text>
+  <rect class="box purple" x="640" y="1866" width="250" height="536" rx="10"/>
+  <text x="654" y="1896" class="nt" >SculptureScene</text>
+  <text x="654" y="1920" class="ns" >the one shared 3D scene</text>
+  <text x="654" y="1939" class="ns" ></text>
+  <text x="654" y="1958" class="ns" >camera framing (fit)</text>
+  <text x="654" y="1977" class="ns" >lights</text>
+  <text x="654" y="1996" class="ns" >orbit controls (drag, zoom)</text>
+  <text x="654" y="2015" class="ns" >reveal, turn handle</text>
+  <text x="654" y="2034" class="ns" ></text>
+  <text x="654" y="2053" class="ns" >used by cards (via TilePreview),</text>
+  <text x="654" y="2072" class="ns" >Spotlight, True scale,</text>
+  <text x="654" y="2091" class="ns" >artwork page, thumbnails</text>
+  <rect class="box purple" x="940" y="1866" width="260" height="88" rx="10"/>
+  <text x="954" y="1894" class="nt" >modelLoader</text>
+  <text x="954" y="1916" class="ns" >preload · warm up · decode</text>
+  <text x="954" y="1934" class="ns" >FIT_CARD / FIT_VIEWER</text>
+  <rect class="box purple" x="940" y="2090" width="260" height="88" rx="10"/>
+  <text x="954" y="2118" class="nt" >renderer</text>
+  <text x="954" y="2140" class="ns" >one shared WebGL renderer</text>
+  <text x="954" y="2158" class="ns" >for all card previews</text>
+  <rect class="box purple" x="940" y="2314" width="260" height="88" rx="10"/>
+  <text x="954" y="2342" class="nt" >StudioEnvironment</text>
+  <text x="954" y="2364" class="ns" >procedural studio light</text>
+  <text x="954" y="2382" class="ns" >+ lighting settings</text>
+  <rect class="box yellow" x="1260" y="1866" width="300" height="88" rx="10"/>
+  <text x="1274" y="1894" class="nt" >decodeModels + model-codec</text>
+  <text x="1274" y="1916" class="ns" >unscrambles previews</text>
+  <text x="1274" y="1934" class="ns" >in memory</text>
+  <rect class="box yellow" x="1260" y="2090" width="300" height="88" rx="10"/>
+  <text x="1274" y="2118" class="nt" >lib/sculptures</text>
+  <text x="1274" y="2140" class="ns" >work list · previewModelUrl</text>
+  <text x="1274" y="2158" class="ns" >arModelUrl · facing · heightCm</text>
+  <rect class="box yellow" x="1620" y="2090" width="340" height="88" rx="10"/>
+  <text x="1634" y="2118" class="nt" >lib/assets + model-map</text>
+  <text x="1634" y="2140" class="ns" >modelFile(): site path → /m/&lt;hash&gt;</text>
+  <rect class="box red" x="1620" y="2202" width="340" height="88" rx="10"/>
+  <text x="1634" y="2230" class="nt" >/m/&lt;hash&gt;.bin | .glb</text>
+  <text x="1634" y="2252" class="ns" >Vercel rewrite · CORS · cached</text>
+  <rect class="box green" x="1620" y="2314" width="340" height="312" rx="10"/>
+  <text x="1634" y="2344" class="nt" >Cloudflare R2 (public bucket)</text>
+  <text x="1634" y="2370" class="ns" >/m/&lt;hash&gt;.bin  previews + hero (scrambled)</text>
+  <text x="1634" y="2390" class="ns" >/m/&lt;hash&gt;.glb  AR copies (plain, 1024 px)</text>
+  <text x="1634" y="2410" class="ns" ></text>
+  <text x="1634" y="2430" class="ns" >masters are in a private bucket</text>
+  <text x="1634" y="2450" class="ns" >and never reach a page</text>
+  <path class="arrow" d="M290,1798 L340,1798"/>
+  <path class="arrow" d="M590,1798 L900,1798 L900,1892 L940,1892"/>
+  <path class="arrow" d="M290,1910 L340,1910"/>
+  <path class="arrow" d="M590,1910 L640,1910"/>
+  <path class="arrow" d="M290,2022 L640,2022"/>
+  <path class="arrow" d="M290,2134 L640,2134"/>
+  <path class="arrow" d="M290,2246 L640,2246"/>
+  <path class="arrow" d="M290,2358 L640,2358"/>
+  <path class="arrow" d="M165,2402 L165,2426"/>
+  <path class="arrow" d="M290,2470 L340,2470"/>
+  <path class="arrow" d="M165,2514 L165,2538"/>
+  <path class="arrow" d="M890,1928 L940,1928"/>
+  <path class="arrow" d="M890,2134 L940,2134"/>
+  <path class="arrow" d="M890,2358 L940,2358"/>
+  <path class="arrow" d="M1200,1910 L1260,1910"/>
+  <path class="arrow" d="M1070,1954 L1070,2022 L1580,2022 L1580,2246 L1620,2246"/>
+  <path class="arrow" d="M1560,2134 L1620,2134"/>
+  <path class="arrow" d="M1790,2178 L1790,2202"/>
+  <path class="arrow" d="M1790,2290 L1790,2314"/>
+  <path class="arrowp" d="M290,2582 L1620,2582"/>
+  <text x="700" y="2572" class="lab" >the AR copy (/m/&lt;hash&gt;.glb) opens in the phone's own AR app</text>
+  <text x="40" y="2716" class="panel" >C.  Scan app (sculpted-india-ar.vercel.app): one link, one picture, one work</text>
+  <text x="40" y="2744" class="note" >A single page. All its logic is src/scan-controller.ts; the 8th Wall engine is in the build. Everything about the work comes from the website at run time.</text>
+  <rect class="box grey" x="40" y="2945" width="260" height="140" rx="12"/>
+  <text x="58" y="2979" class="nt" >Phone</text>
+  <text x="58" y="3003" class="ns" >camera + printed card</text>
+  <text x="58" y="3023" class="ns" >the QR opens</text>
+  <text x="58" y="3043" class="ns" >…/?scan=&lt;slug&gt;</text>
+  <rect class="box purple" x="360" y="2945" width="280" height="140" rx="12"/>
+  <text x="378" y="2979" class="nt" >index.html + engine</text>
+  <text x="378" y="3003" class="ns" >8th Wall engine (XR8, ecs)</text>
+  <text x="378" y="3023" class="ns" >camera, world tracking,</text>
+  <text x="378" y="3043" class="ns" >image target events</text>
+  <rect class="box blue" x="700" y="2776" width="560" height="524" rx="14"/>
+  <text x="716" y="2800" class="bt" >src/scan-controller.ts</text>
+  <rect class="box grey" x="720" y="2812" width="520" height="62" rx="10"/>
+  <text x="734" y="2838" class="nt" >Link reader</text>
+  <text x="734" y="2860" class="ns" >?scan=&lt;slug&gt; (or ?work=), ?feed= for tests</text>
+  <rect class="box grey" x="720" y="2898" width="520" height="62" rx="10"/>
+  <text x="734" y="2924" class="nt" >Loader</text>
+  <text x="734" y="2946" class="ns" >fetches the work and its picture target</text>
+  <rect class="box grey" x="720" y="2984" width="520" height="62" rx="10"/>
+  <text x="734" y="3010" class="nt" >Engine glue</text>
+  <text x="734" y="3032" class="ns" >hands the target to the engine, hears "picture found"</text>
+  <rect class="box grey" x="720" y="3070" width="520" height="62" rx="10"/>
+  <text x="734" y="3096" class="nt" >Placement</text>
+  <text x="734" y="3118" class="ns" >stands the work on the card, model from R2</text>
+  <rect class="box grey" x="720" y="3156" width="520" height="62" rx="10"/>
+  <text x="734" y="3182" class="nt" >Gestures</text>
+  <text x="734" y="3204" class="ns" >drag rotate · pinch 0.01×–1000× · Reset</text>
+  <rect class="box grey" x="720" y="3242" width="520" height="62" rx="10"/>
+  <text x="734" y="3268" class="nt" >Overlay UI</text>
+  <text x="734" y="3290" class="ns" >scan frame · title card · ✕ · Reset · Back</text>
+  <rect class="box purple" x="1380" y="2808" width="580" height="70" rx="10"/>
+  <text x="1396" y="2836" class="nt" >image-targets/&lt;slug&gt;.json</text>
+  <text x="1396" y="2858" class="ns" >in this app: 53 pictures, added in the 8th Wall editor, named by slug</text>
+  <rect class="box blue" x="1380" y="2914" width="580" height="70" rx="10"/>
+  <text x="1396" y="2942" class="nt" >Website: GET /api/scan/&lt;slug&gt;</text>
+  <text x="1396" y="2964" class="ns" >title, artist, the work's page, the model address</text>
+  <rect class="box green" x="1380" y="3066" width="580" height="70" rx="10"/>
+  <text x="1396" y="3094" class="nt" >Website /m/&lt;hash&gt;.glb  →  R2</text>
+  <text x="1396" y="3116" class="ns" >the work's AR copy, loaded when the picture is found</text>
+  <rect class="box blue" x="1380" y="3238" width="580" height="70" rx="10"/>
+  <text x="1396" y="3266" class="nt" >Website /artworks/&lt;slug&gt;</text>
+  <text x="1396" y="3288" class="ns" >"Back to the artwork" returns here</text>
+  <path class="arrow" d="M300,3015 L360,3015"/>
+  <path class="arrow" d="M640,3015 L720,3015"/>
+  <path class="arrow" d="M980,2874 L980,2898"/>
+  <path class="arrow" d="M980,2960 L980,2984"/>
+  <path class="arrow" d="M980,3046 L980,3070"/>
+  <path class="arrow" d="M980,3132 L980,3156"/>
+  <path class="arrow" d="M1240,2915 L1330,2915 L1330,2843 L1380,2843"/>
+  <path class="arrow" d="M1240,2943 L1380,2943"/>
+  <path class="arrow" d="M1240,3101 L1380,3101"/>
+  <path class="arrow" d="M1240,3273 L1380,3273"/>
+</svg>
+</body>
+</html>
