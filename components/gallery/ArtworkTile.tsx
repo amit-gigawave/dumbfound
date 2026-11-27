@@ -28,6 +28,18 @@ import ScaleMark from "./ScaleMark";
 const TilePreview = dynamic(() => import("../three/TilePreview"), {
   ssr: false,
 });
+import type { TurnHandle } from "../three/TilePreview";
+
+/**
+ * The one card a drag has brought up in 3D on a touch screen. Dragging
+ * another card puts the previous one back to its photo, so a phone never
+ * draws more than one card model.
+ */
+let draggedCard: (() => void) | null = null;
+/** Sideways movement (px) before a press on a card counts as a turn. */
+const DRAG_SLOP = 8;
+/** After letting go, how long before a hovered card starts turning by itself again. */
+const RESUME_SPIN_MS = 1500;
 
 /**
  * How long the pointer rests on a tile before the 3D view mounts (the model
@@ -95,6 +107,9 @@ const ArtworkTile = ({
   const can3D = useSyncExternalStore(noSubscribe, cardsIn3D, no3D);
   // The card turns a light copy of the model (same shape, smaller textures).
   const modelUrl = showcase && can3D ? previewModelUrl(work) : undefined;
+  // Dragging a card sideways turns its work in 3D on every device, phones
+  // included: the visitor asked for it, so the download is worth it there.
+  const dragUrl = showcase ? previewModelUrl(work) : undefined;
   const plateRef = useRef<HTMLDivElement>(null);
 
   const [hovering, setHovering] = useState(false);
@@ -106,9 +121,35 @@ const ArtworkTile = ({
   const hoverRef = useRef(false);
   const turningRef = useRef(false);
   const onReady = useCallback(() => setReady(true), []);
-  const active = turning || ambientOn;
+  // Brought up by a drag (stays until the card leaves the screen, the pointer
+  // leaves it, or another card is dragged), and held still while dragged.
+  const [dragOn, setDragOn] = useState(false);
+  const [held, setHeld] = useState(false);
+  const dragOnRef = useRef(false);
+  const turn = useRef<TurnHandle | null>(null);
+  const dragged = useRef(false); // swallows the click that ends a drag
+  const resume = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const active = turning || ambientOn || dragOn;
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(resume.current);
+    },
+    [],
+  );
+
+  // Back to the photo once a dragged card has scrolled away.
+  useEffect(() => {
+    const el = plateRef.current;
+    if (!dragOn || !el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) drop();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragOn]);
   useEffect(() => {
     if (modelUrl) warm3D();
   }, [modelUrl]);
@@ -136,7 +177,7 @@ const ArtworkTile = ({
       },
       stop: () => {
         setAmbientOn(false);
-        if (!turningRef.current) {
+        if (!turningRef.current && !dragOnRef.current) {
           setReady(false);
           setSpinning(false);
         }
@@ -162,7 +203,87 @@ const ArtworkTile = ({
       setTurning(true);
     }, HOVER_DELAY);
   };
+  // A drag's 3D goes back to the photo (unless a hover or ambient turn has it).
+  const drop = () => {
+    if (draggedCard === drop) draggedCard = null;
+    dragOnRef.current = false;
+    setDragOn(false);
+    setHeld(false);
+    if (!turningRef.current) {
+      setReady(false);
+      setSpinning(false);
+    }
+  };
+
+  /*
+   * Drag sideways on the card to turn the work, as in Spotlight. Up and down
+   * still scroll the page (the plate allows only vertical panning), and the
+   * click that ends a drag doesn't open the work. The first drag on a card
+   * brings its model up; the turn picks up from where the finger is once it
+   * has loaded.
+   */
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    turning: boolean;
+    from: { x: number; theta: number } | null;
+  } | null>(null);
+  const onDragDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragUrl || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      turning: false,
+      from: null,
+    };
+  };
+  const onDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id || !dragUrl) return;
+    const dx = e.clientX - d.x;
+    if (!d.turning) {
+      if (Math.abs(dx) < DRAG_SLOP) return;
+      if (Math.abs(e.clientY - d.y) > Math.abs(dx)) {
+        drag.current = null; // a scroll: the browser's
+        return;
+      }
+      d.turning = true;
+      dragged.current = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      clearTimeout(resume.current);
+      setHeld(true);
+      if (!dragOnRef.current) {
+        if (draggedCard && draggedCard !== drop) draggedCard();
+        draggedCard = drop;
+        preloadModel(dragUrl);
+        dragOnRef.current = true;
+        setDragOn(true);
+      }
+    }
+    const t = turn.current;
+    const theta = t?.angle();
+    if (!t || theta == null) return; // still loading
+    if (!d.from) d.from = { x: e.clientX, theta };
+    // A drag across the whole card turns the work about 300 degrees.
+    const w = e.currentTarget.clientWidth || 1;
+    t.turnTo(d.from.theta - (2 * Math.PI * (e.clientX - d.from.x)) / (w * 1.2));
+  };
+  const onDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    if (!d.turning) return;
+    // A hovered (or ambient) card starts turning by itself again after a pause.
+    resume.current = setTimeout(() => setHeld(false), RESUME_SPIN_MS);
+    // With a mouse, a drag that ended outside the card lets it go.
+    if (e.pointerType === "mouse" && !hoverRef.current && !ambientOn) drop();
+  };
+
   const onLeave = () => {
+    if (drag.current?.turning) return; // dragging past the edge: keep turning
+    if (dragOnRef.current) drop();
     clearTimeout(timer.current);
     hoverRef.current = false;
     turningRef.current = false;
@@ -182,13 +303,28 @@ const ArtworkTile = ({
       onPointerEnter={modelUrl ? onEnter : undefined}
       onPointerLeave={modelUrl ? onLeave : undefined}
       onFocus={modelUrl ? () => preloadModel(modelUrl) : undefined}
+      // Never pick the card up as a browser drag (that would steal the turn).
+      onDragStart={dragUrl ? (e) => e.preventDefault() : undefined}
+      onClickCapture={(e) => {
+        if (dragged.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          dragged.current = false;
+        }
+      }}
     >
       <div
         ref={plateRef}
         data-turning={active || undefined}
-        onPointerMove={showcase && !quiet ? (e) => tilt(e, 5) : undefined}
+        onPointerDown={dragUrl ? onDragDown : undefined}
+        onPointerMove={(e) => {
+          if (dragUrl) onDragMove(e);
+          if (showcase && !quiet && e.pointerType === "mouse") tilt(e, 5);
+        }}
+        onPointerUp={dragUrl ? onDragEnd : undefined}
+        onPointerCancel={dragUrl ? onDragEnd : undefined}
         onPointerLeave={showcase && !quiet ? untilt : undefined}
-        className={`relative isolate grid aspect-[4/5] place-items-center overflow-hidden rounded-[14px] border transition-[background-color,transform,box-shadow] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
+        className={`relative isolate grid aspect-[4/5] touch-pan-y select-none place-items-center overflow-hidden rounded-[14px] border transition-[background-color,transform,box-shadow] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
           backdrop
             ? "border-white/80 bg-[radial-gradient(120%_80%_at_50%_22%,#ffffff_0%,#f6f7f5_45%,#dde2dd_100%)] shadow-[0_18px_34px_-24px_rgba(20,40,28,.45)]"
             : "border-rule bg-plate group-hover:bg-[#e8e8e8]"
@@ -215,7 +351,7 @@ const ArtworkTile = ({
             active && ready ? "opacity-0" : "opacity-100"
           }`}
         />
-        {active && modelUrl && (
+        {active && dragUrl && (
           // Same hover scale as the photo, so the cross-fade lines up exactly.
           <div
             className={`absolute inset-0 scale-[1.035] transition-opacity duration-500 ${
@@ -223,12 +359,14 @@ const ArtworkTile = ({
             }`}
           >
             <TilePreview
-              url={modelUrl}
+              url={dragUrl}
               fit={FIT_CARD}
               facing={work.facing}
               look={work.look}
-              autoRotate={spinning}
+              // A card brought up only by a drag stays where it was left.
+              autoRotate={spinning && !held && (turning || ambientOn)}
               onReady={onReady}
+              turnRef={turn}
             />
           </div>
         )}

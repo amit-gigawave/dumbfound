@@ -12,6 +12,13 @@ import {
 import { SculptureContents } from "../SculptureScene";
 import type { ArtworkLook } from "@/lib/sculptures";
 import { sharedRenderer } from "./renderer";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+
+/** Turns the preview by hand: read the angle, set a new one (radians). */
+export type TurnHandle = {
+  angle: () => number | null;
+  turnTo: (theta: number) => void;
+};
 
 /** Sharpness cap: a little lower on machines with fewer cores. */
 const DPR_MAX =
@@ -41,6 +48,7 @@ export default function TilePreview({
   look,
   autoRotate,
   onReady,
+  turnRef,
 }: {
   url: string;
   fit: number;
@@ -48,6 +56,8 @@ export default function TilePreview({
   look?: ArtworkLook;
   autoRotate: boolean;
   onReady: () => void;
+  /** Filled with a handle for turning the work by hand (a drag on the card). */
+  turnRef?: React.RefObject<TurnHandle | null>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<ReconcilerRoot<HTMLCanvasElement> | null>(null);
@@ -57,6 +67,26 @@ export default function TilePreview({
   const readyRef = useRef(false);
   const spinRef = useRef(autoRotate);
   const settleRef = useRef(0);
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+
+  // A drag sets the angle; frames are drawn for a moment after each step, so
+  // the eased turn (the controls' damping) plays out.
+  useEffect(() => {
+    if (!turnRef) return;
+    turnRef.current = {
+      angle: () =>
+        readyRef.current && controlsRef.current
+          ? controlsRef.current.getAzimuthalAngle()
+          : null,
+      turnTo: (theta) => {
+        controlsRef.current?.setAzimuthalAngle(theta);
+        settleRef.current = performance.now() + SETTLE_MS;
+      },
+    };
+    return () => {
+      turnRef.current = null;
+    };
+  }, [turnRef]);
 
   // The scene's root and its frame loop live as long as the tile shows 3D.
   useEffect(() => {
@@ -132,6 +162,7 @@ export default function TilePreview({
         reveal={false}
         adaptiveBackground={false}
         autoRotate={autoRotate}
+        controlsRef={controlsRef}
         onReady={() => {
           readyRef.current = true;
           settleRef.current = performance.now() + SETTLE_MS;
