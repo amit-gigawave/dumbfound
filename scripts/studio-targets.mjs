@@ -1,18 +1,22 @@
-// Builds everything the Niantic Studio scan app (Documents/8th Wall/Sculpted_India)
-// needs to recognise EVERY work, into an output folder:
-//   <out>/works.json                     [{ slug, title, artist, url }]  (the app reads this)
-//   <out>/image-targets/<slug>.json      engine target data (same format Studio produces)
+// Pictures for the 8th Wall scan app (Documents/8th Wall/Sculpted_India,
+// docs/scan-8thwall.md), into an output folder:
+//   <out>/print/<slug>.jpg               the picture to print (work on white, 768x1024);
+//                                        also the picture to upload in the 8th Wall editor
+//   <out>/image-targets/<slug>.json      a ready-made target (same format the editor makes)
 //   <out>/image-targets/<slug>_*.jpg     original / cropped / luminance / thumbnail
-//   <out>/print/<slug>.jpg               the picture to print (work on white, 768x1024)
-//   <out>/assets/<slug>.glb              the work's real-size model (copied from public/ar)
+//
+// Targets are normally added in the 8th Wall editor, named with the slug. The
+// ready-made files can instead be copied into the project's image-targets/.
+// The app gets everything else (title, artist, the model on R2) from the
+// website, so no models or works list are written here.
 //
 // A Studio image target is: a 3:4 portrait crop of the picture, turned into a
 // 480x640 grayscale "luminance" image, plus a small JSON (crop rectangle etc.).
 // Verified against a target Studio made itself: plain grayscale matches to ~1/255.
 //
-//   node scripts/studio-targets.mjs --out "<folder>"
+//   node scripts/studio-targets.mjs --out "<folder>" [<slug> ...]   (default: every 3D work)
 import sharp from "sharp";
-import { copyFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -21,9 +25,9 @@ if (oi < 0 || !process.argv[oi + 1]) throw new Error('usage: --out "<folder>"');
 const OUT = resolve(process.argv[oi + 1]);
 
 const { sculptures } = await import(pathToFileURL(resolve("lib/sculptures.ts")).href);
-const { getArtist } = await import(pathToFileURL(resolve("lib/artists.ts")).href);
+const only = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--out");
 
-for (const d of ["image-targets", "print", "assets"]) mkdirSync(join(OUT, d), { recursive: true });
+for (const d of ["image-targets", "print"]) mkdirSync(join(OUT, d), { recursive: true });
 
 // The printed picture is a 3:4 portrait canvas (the engine’s planar target shape), so the
 // whole picture is tracked and nothing is cropped away, wide works included.
@@ -37,8 +41,8 @@ const WHITE = { r: 255, g: 255, b: 255, alpha: 1 };
 const works = [];
 for (const s of sculptures) {
   const slug = s.slug;
+  if (!s.modelUrl || (only.length && !only.includes(slug))) continue;
   if (!s.thumbnail) throw new Error(`"${slug}" has no thumbnail`);
-  if (!existsSync(resolve(`public/ar/${slug}.glb`))) throw new Error(`no public/ar/${slug}.glb`);
 
   // 1) The work on white, trimmed to its outline, centred in a 1024 square.
   //    (Pad with OPAQUE white: transparent padding flattens to black bars.)
@@ -99,14 +103,8 @@ for (const s of sculptures) {
     ) + "\n",
   );
 
-  copyFileSync(resolve(`public/ar/${slug}.glb`), join(OUT, "assets", `${slug}.glb`));
-  works.push({
-    slug,
-    title: s.title,
-    artist: getArtist(s.artistSlug)?.name ?? "",
-    url: `assets/${slug}.glb`,
-  });
+  works.push(slug);
 }
-writeFileSync(join(OUT, "works.json"), JSON.stringify(works, null, 2) + "\n");
-
-console.log(`${works.length} works written to ${OUT}`);
+const missing = only.filter((sl) => !works.includes(sl));
+if (missing.length) console.warn(`no 3D work named: ${missing.join(", ")}`);
+console.log(`${works.length} pictures written to ${OUT}`);
