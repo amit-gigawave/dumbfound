@@ -58,6 +58,17 @@ phone ──?scan=<slug>──► 8th Wall app
 5. QR code for the card: `node scripts/studio-cards.mjs --out "<folder>" <slug>`
    (links to `?scan=<slug>`).
 
+## All cards on one page
+
+```bash
+node scripts/scan-cards-sheet.mjs --targets "C:/Users/Tharu/Documents/8th Wall/Sculpted_India/image-targets" --out "C:/Users/Tharu/Documents/8th Wall/Sculpted_India_all"
+```
+
+Writes `scan-cards.html` (one self-contained page) and `scan-cards.pdf`: every
+work that has a target in the app, as a print card with the exact picture the
+app looks for and a QR code to its `?scan=` link, two cards to an A4 sheet.
+Works without a target are listed at the end of the page.
+
 ## Order when both change
 
 The site first (the app asks it for every work), then the app.
