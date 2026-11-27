@@ -14,6 +14,7 @@ import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import type { ConceptWork } from "./types";
 import { mix, useImageStats } from "./imageStats";
 import { FIT_CARD } from "../../three/modelLoader";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
 const SculptureScene = dynamic(() => import("../../SculptureScene"), {
   ssr: false,
@@ -30,12 +31,15 @@ function Live({
   onReady,
   onGone,
   glider,
+  controls,
 }: {
   work: ConceptWork;
   onReady: () => void;
   onGone: () => void;
   /** The gallery's glide state: the model waits until it is idle. */
   glider: React.RefObject<Glider>;
+  /** The model's orbit controls, so a swipe anywhere on the panel can turn it (phones). */
+  controls: React.RefObject<OrbitControlsImpl | null>;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => onGone, [onGone]);
@@ -55,7 +59,7 @@ function Live({
   }, [glider]);
   return (
     <div
-      className={`absolute inset-0 cursor-grab transition-opacity duration-500 active:cursor-grabbing ${
+      className={`absolute inset-0 cursor-grab transition-opacity duration-500 active:cursor-grabbing [@media(hover:none)]:pointer-events-none ${
         ready ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -69,6 +73,7 @@ function Live({
           reveal={false}
           facing={work.facing}
           look={work.look}
+          controlsRef={controls}
           onReady={() => {
             setReady(true);
             onReady();
@@ -76,8 +81,11 @@ function Live({
         />
       )}
       {ready && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[12px] text-[var(--deep)] opacity-60">
-          Drag to turn
+        <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[12px] text-[var(--deep)] opacity-60 max-md:-bottom-4">
+          <span className="[@media(hover:none)]:hidden">Drag to turn</span>
+          <span className="hidden [@media(hover:none)]:inline">
+            Swipe sideways to turn
+          </span>
         </p>
       )}
     </div>
@@ -118,7 +126,9 @@ const touchFirst = () => window.matchMedia("(hover: none)").matches;
 function moveTo(root: HTMLElement, panel: HTMLElement, g: Glider) {
   cancelAnimationFrame(g.raf);
   if (touchFirst()) {
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Scroll the gallery only: scrollIntoView would also scroll the page and
+    // push the filters up under the view bar.
+    root.scrollTo({ top: offsetIn(root, panel), behavior: "smooth" });
     return;
   }
   const to = offsetIn(root, panel);
@@ -189,6 +199,67 @@ export default function Spotlight({
   // The glide between works in progress, and until when to ignore new steps.
   const glider = useRef<Glider>({ raf: 0, until: 0 });
   const panels = useRef<(HTMLElement | null)[]>([]);
+  // The current work's live model (its orbit controls), for turning it by touch.
+  const orbit = useRef<OrbitControlsImpl | null>(null);
+
+  // Touch screens: a sideways swipe anywhere on the current work's panel turns
+  // its model, not only on the model itself, while swiping up or down still
+  // moves between works (the panels allow only vertical panning, touch-pan-y).
+  // The model's own canvas ignores touches there, so the two never compete.
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    let drag: {
+      id: number;
+      x: number;
+      y: number;
+      theta: number;
+      turning: boolean;
+    } | null = null;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" || !orbit.current) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("a, button, input") || !t.closest("section[data-i]")) return;
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        theta: orbit.current.getAzimuthalAngle(),
+        turning: false,
+      };
+    };
+    const onMove = (e: PointerEvent) => {
+      const o = orbit.current;
+      if (!drag || e.pointerId !== drag.id || !o) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.turning) {
+        if (Math.abs(dx) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          drag = null; // a scroll: the browser's
+          return;
+        }
+        drag.turning = true;
+      }
+      // A swipe across the whole screen turns the work about 300 degrees.
+      o.setAzimuthalAngle(
+        drag.theta - (2 * Math.PI * dx) / (root.clientWidth * 1.2),
+      );
+    };
+    const onEnd = (e: PointerEvent) => {
+      if (drag && e.pointerId === drag.id) drag = null;
+    };
+    root.addEventListener("pointerdown", onDown);
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerup", onEnd);
+    root.addEventListener("pointercancel", onEnd);
+    return () => {
+      root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerup", onEnd);
+      root.removeEventListener("pointercancel", onEnd);
+    };
+  }, []);
 
   // Filters: the artist and 3D chips, then the search words (title or artist).
   const works = useMemo(() => {
@@ -406,7 +477,7 @@ export default function Spotlight({
             aria-label="Find a work or artist"
             className="w-full max-w-[18rem] rounded-full border border-[var(--deep)]/25 bg-white/60 px-4 py-1.5 text-[14px] outline-none placeholder:text-[var(--deep)]/55 focus-visible:border-[var(--deep)]"
           />
-          <p className="text-[13px] tabular-nums" aria-live="polite">
+          <p className="whitespace-nowrap text-[13px] tabular-nums" aria-live="polite">
             {filtered
               ? `${works.length} of ${allWorks.length}`
               : `${allWorks.length} works`}
@@ -489,7 +560,7 @@ export default function Spotlight({
                 panels.current[i] = el;
               }}
               data-i={i}
-              className={`relative grid h-[var(--room-h)] snap-start grid-rows-[1fr_auto] gap-4 px-[clamp(16px,5vw,72px)] pb-[clamp(72px,9vh,104px)] pt-[104px] md:grid-rows-1 md:items-center md:gap-[clamp(24px,5vw,80px)] md:pr-[clamp(96px,10vw,160px)] ${
+              className={`relative grid h-[var(--room-h)] snap-start grid-rows-[1fr_auto] gap-5 px-[clamp(16px,5vw,72px)] pb-[clamp(64px,9vh,104px)] pt-[96px] [@media(hover:none)]:touch-pan-y md:grid-rows-1 md:pt-[104px] md:items-center md:gap-[clamp(24px,5vw,80px)] md:pr-[clamp(96px,10vw,160px)] ${
                 flip
                   ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
                   : "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
@@ -535,6 +606,7 @@ export default function Spotlight({
                       onReady={() => setLiveReady(w.slug)}
                       onGone={onGone}
                       glider={glider}
+                      controls={orbit}
                     />
                   )}
                 </div>
@@ -542,24 +614,37 @@ export default function Spotlight({
               <div
                 className={`max-w-[34rem] text-[var(--deep)] ${flip ? "md:order-1 md:justify-self-end" : ""}`}
               >
-                <p className="text-[12px] tabular-nums tracking-[0.22em] opacity-60">
+                <p className="hidden text-[12px] tabular-nums tracking-[0.22em] opacity-60 md:block">
                   {String(i + 1).padStart(2, "0")} /{" "}
                   {String(works.length).padStart(2, "0")}
                 </p>
-                <p className="font-text mt-3 text-[clamp(15px,1.5vw,19px)] italic">
+                <p className="font-text text-[clamp(14px,1.5vw,19px)] italic md:mt-3">
                   {w.artist}
                 </p>
-                <h2 className="font-display mt-2 text-[clamp(34px,5.4vw,84px)] leading-[0.98] [text-wrap:balance]">
+                <h2 className="font-display mt-1 text-[clamp(24px,6.6vw,30px)] leading-[1.05] [text-wrap:balance] md:mt-2 md:text-[clamp(34px,5.4vw,84px)] md:leading-[0.98]">
                   {w.title}
                 </h2>
+                {/* Phones: the details on one line, so the work keeps the room. */}
+                {(w.year || w.material || w.dimensions || w.heightCm) && (
+                  <p className="mt-1.5 text-[13px] opacity-75 md:hidden">
+                    {[
+                      w.year,
+                      w.material,
+                      w.dimensions ??
+                        (w.heightCm ? `${w.heightCm} cm high` : null),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
                 {(w.year || w.material || w.dimensions || w.heightCm) && (
                   <span
                     aria-hidden
-                    className="mt-6 block h-px bg-[var(--deep)]/20"
+                    className="mt-6 hidden h-px bg-[var(--deep)]/20 md:block"
                   />
                 )}
                 {(w.year || w.material || w.dimensions || w.heightCm) && (
-                  <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[14px]">
+                  <dl className="mt-4 hidden md:grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[14px]">
                     {w.year && (
                       <>
                         <dt className="opacity-60">Year</dt>
@@ -586,7 +671,7 @@ export default function Spotlight({
                     )}
                   </dl>
                 )}
-                <div className="mt-8">
+                <div className="mt-4 md:mt-8">
                   <Link
                     href={`/artworks/${w.slug}`}
                     className="group inline-flex items-center gap-3 rounded-full bg-[var(--deep)] py-1.5 pl-5 pr-1.5 text-[14px] text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55)] transition-[gap,box-shadow] duration-300 hover:gap-4 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--deep)]"
