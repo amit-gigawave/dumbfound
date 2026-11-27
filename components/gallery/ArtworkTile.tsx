@@ -130,6 +130,8 @@ const ArtworkTile = ({
   const dragged = useRef(false); // swallows the click that ends a drag
   const resume = useRef<ReturnType<typeof setTimeout>>(undefined);
   const active = turning || ambientOn || dragOn;
+  // The visitor asked for 3D (hover or drag) and the model isn't drawn yet.
+  const loading = Boolean(dragUrl) && (turning || dragOn) && !ready;
 
   useEffect(
     () => () => {
@@ -387,25 +389,42 @@ const ArtworkTile = ({
             <span className="sr-only">Can be turned in 3D</span>
           </span>
         )}
-        {modelUrl && (
+        {dragUrl && (
+          // While the 3D model loads: a spinner in the middle of the plate, so
+          // it's clear something is coming (shown after a beat, so a model
+          // that is already cached never flashes it).
+          <div
+            aria-hidden={!loading}
+            role={loading ? "status" : undefined}
+            className={`pointer-events-none absolute inset-0 z-10 grid place-items-center transition-opacity duration-300 ${
+              loading ? "opacity-100 delay-150" : "opacity-0"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/92 px-3.5 py-2 text-[12px] text-ink shadow-[0_6px_20px_-8px_rgba(0,0,0,.35)] backdrop-blur-sm">
+              <span className="size-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none" />
+              Loading 3D
+            </span>
+          </div>
+        )}
+        {dragUrl && (
           // Hover progress: fills over the hover delay, creeps while the model
           // loads, completes when it starts turning, then fades out.
           <div
             aria-hidden
             className="absolute inset-x-0 bottom-0 h-[3px] bg-rule/60"
             style={{
-              opacity: hovering && !ready ? 1 : 0,
+              opacity: (hovering || dragOn) && !ready ? 1 : 0,
               transition: "opacity 300ms ease 150ms",
             }}
           >
             <div
               className="h-full bg-accent"
               style={
-                !hovering
+                !hovering && !dragOn
                   ? { width: 0, transition: "none" }
                   : ready
                     ? { width: "100%", transition: "width 200ms ease-out" }
-                    : turning
+                    : turning || dragOn
                       ? {
                           width: "92%",
                           transition:
@@ -423,12 +442,23 @@ const ArtworkTile = ({
           // Hint that slides up on hover; tracks the 3D preview as it loads.
           <span
             aria-hidden
-            className={`pointer-events-none absolute bottom-3.5 left-3.5 z-10 inline-flex translate-y-3 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 ${label ? "text-[12px]" : "text-[10px] uppercase tracking-[0.16em]"} text-ink opacity-0 shadow-[0_4px_14px_-6px_rgba(0,0,0,.3)] backdrop-blur-sm transition-[transform,opacity] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] group-hover:translate-y-0 group-hover:opacity-100`}
+            className={`pointer-events-none absolute bottom-3.5 left-3.5 z-10 inline-flex translate-y-3 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 ${label ? "text-[12px]" : "text-[10px] uppercase tracking-[0.16em]"} text-ink shadow-[0_4px_14px_-6px_rgba(0,0,0,.3)] backdrop-blur-sm transition-[transform,opacity] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
+              // While loading, the spinner in the middle says it instead.
+              loading
+                ? "opacity-0"
+                : dragOn && ready
+                  ? "translate-y-0 opacity-100"
+                  : "opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
+            }`}
           >
-            {modelUrl ? (
+            {modelUrl || dragOn ? (
               <>
                 <Rotate3d size={12} strokeWidth={1.8} className="text-accent" />
-                {spinning ? "Turning in 3D" : "Loading 3D…"}
+                {ready
+                  ? dragOn && !turning
+                    ? "Drag to turn"
+                    : "Turning in 3D"
+                  : "Loading 3D…"}
               </>
             ) : label ? (
               "Open work"
