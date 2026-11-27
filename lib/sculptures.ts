@@ -1142,6 +1142,23 @@ export const sculptures: Sculpture[] = [
     dimensions: "88 × 58 × 81 inches",
     heightCm: 224,
   },
+  // Scan "DRONE04.usdz" (original kept in .glb-backup/source/). Details from the Sheet "Sculpted India (Digital)" (docs.google.com/spreadsheets/d/1weRYGv2Y6cV9bRKbX062EWXj-jcPaEIsdqSi6Cxi32U), column F,
+  // row "52 - Drone 04": TVA/Dec2025/006.
+  // Titled "Untitled (Female Head, striped collar)" in its source; descriptive name used on the site, as for the other drone works.
+  {
+    slug: "thota-female-head-with-striped-collar",
+    form: "head",
+    title: "Female Head with Striped Collar",
+    description: "A head by Thota Vaikuntam in fibreglass, 98 × 94 × 60 inches: about two and a half metres tall. Listed in its source as Untitled (Female Head, striped collar).",
+    artistSlug: "thota-vaikuntam",
+    thumbnail: "/thumbnails/thota-female-head-with-striped-collar.webp",
+    modelUrl: "/sculptures/thota-female-head-with-striped-collar.glb",
+    look: { metalness: 0.23, roughness: 1.53, reflections: 0.6 },
+    material: "Fiberglass",
+    year: "2025",
+    dimensions: "98 × 94 × 60 inches",
+    heightCm: 249,
+  },
 ];
 
 // The entries above keep site paths (/sculptures/…, /thumbnails/…): the scripts
