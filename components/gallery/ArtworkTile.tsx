@@ -23,6 +23,8 @@ import { cardsIn3D } from "./deviceTier";
 /** The device check never changes during a visit; the server always says no. */
 const noSubscribe = () => () => {};
 const no3D = () => false;
+/** A mouse or trackpad (not a touch screen). */
+const hoverCapable = () => matchMedia("(hover: hover)").matches;
 import ScaleMark from "./ScaleMark";
 
 const TilePreview = dynamic(() => import("../three/TilePreview"), {
@@ -106,7 +108,13 @@ const ArtworkTile = ({
   // Read after hydration, so server and browser render the same HTML.
   const can3D = useSyncExternalStore(noSubscribe, cardsIn3D, no3D);
   // The card turns a light copy of the model (same shape, smaller textures).
+  // Ambient turns (works turning on their own) only where the device can afford them.
   const modelUrl = showcase && can3D ? previewModelUrl(work) : undefined;
+  // Hover (as on Sketchfab): any desktop with a mouse starts loading the model
+  // the moment the pointer is on the card; it shows still and turns only while
+  // dragged. The visitor asked for it, so it doesn't depend on the device check.
+  const canHover = useSyncExternalStore(noSubscribe, hoverCapable, no3D);
+  const hoverUrl = showcase && canHover ? previewModelUrl(work) : undefined;
   // Dragging a card sideways turns its work in 3D on every device, phones
   // included: the visitor asked for it, so the download is worth it there.
   const dragUrl = showcase ? previewModelUrl(work) : undefined;
@@ -153,16 +161,16 @@ const ArtworkTile = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragOn]);
   useEffect(() => {
-    if (modelUrl) warm3D();
-  }, [modelUrl]);
+    if (hoverUrl) warm3D();
+  }, [hoverUrl]);
 
   // On devices that can hover, download the model while the cursor rests
   // near the tile (decoding waits for the hover itself).
   useEffect(() => {
     const el = plateRef.current;
-    if (!modelUrl || !el || !matchMedia("(hover: hover)").matches) return;
-    return registerNear(el, modelUrl);
-  }, [modelUrl]);
+    if (!hoverUrl || !el) return;
+    return registerNear(el, hoverUrl);
+  }, [hoverUrl]);
 
   // Enter the ambient draw; when the turn ends, fall back to the photo unless
   // the visitor has since hovered in and taken over.
@@ -187,7 +195,7 @@ const ArtworkTile = ({
     });
   }, [ambient, modelUrl]);
 
-  // Start turning only after the progress bar has completed.
+  // An ambient turn starts only after the progress bar has completed.
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => setSpinning(true), TURN_AFTER);
@@ -195,8 +203,8 @@ const ArtworkTile = ({
   }, [ready]);
 
   const onEnter = () => {
-    if (!modelUrl) return;
-    preloadModel(modelUrl);
+    if (!hoverUrl) return;
+    preloadModel(hoverUrl);
     hoverRef.current = true;
     setHovering(true);
     clearTimeout(timer.current);
@@ -277,7 +285,7 @@ const ArtworkTile = ({
     if (!d || e.pointerId !== d.id) return;
     drag.current = null;
     if (!d.turning) return;
-    // A hovered (or ambient) card starts turning by itself again after a pause.
+    // An ambient card starts turning by itself again after a pause.
     resume.current = setTimeout(() => setHeld(false), RESUME_SPIN_MS);
     // With a mouse, a drag that ended outside the card lets it go.
     if (e.pointerType === "mouse" && !hoverRef.current && !ambientOn) drop();
@@ -302,9 +310,9 @@ const ArtworkTile = ({
     <Link
       href={`/artworks/${work.slug}`}
       className="group grid content-start gap-3.5"
-      onPointerEnter={modelUrl ? onEnter : undefined}
-      onPointerLeave={modelUrl ? onLeave : undefined}
-      onFocus={modelUrl ? () => preloadModel(modelUrl) : undefined}
+      onPointerEnter={hoverUrl ? onEnter : undefined}
+      onPointerLeave={hoverUrl ? onLeave : undefined}
+      onFocus={hoverUrl ? () => preloadModel(hoverUrl) : undefined}
       // Never pick the card up as a browser drag (that would steal the turn).
       onDragStart={dragUrl ? (e) => e.preventDefault() : undefined}
       onClickCapture={(e) => {
@@ -326,7 +334,9 @@ const ArtworkTile = ({
         onPointerUp={dragUrl ? onDragEnd : undefined}
         onPointerCancel={dragUrl ? onDragEnd : undefined}
         onPointerLeave={showcase && !quiet ? untilt : undefined}
-        className={`relative isolate grid aspect-[4/5] touch-pan-y select-none place-items-center overflow-hidden rounded-[14px] border transition-[background-color,transform,box-shadow] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
+        className={`relative isolate grid aspect-[4/5] touch-pan-y select-none place-items-center ${
+          active && ready ? "cursor-grab active:cursor-grabbing" : ""
+        } overflow-hidden rounded-[14px] border transition-[background-color,transform,box-shadow] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
           backdrop
             ? "border-white/80 bg-[radial-gradient(120%_80%_at_50%_22%,#ffffff_0%,#f6f7f5_45%,#dde2dd_100%)] shadow-[0_18px_34px_-24px_rgba(20,40,28,.45)]"
             : "border-rule bg-plate group-hover:bg-[#e8e8e8]"
@@ -365,8 +375,9 @@ const ArtworkTile = ({
               fit={FIT_CARD}
               facing={work.facing}
               look={work.look}
-              // A card brought up only by a drag stays where it was left.
-              autoRotate={spinning && !held && (turning || ambientOn)}
+              // Only an ambient turn moves by itself; a hovered or dragged
+              // card stays still and turns only while dragged.
+              autoRotate={spinning && !held && ambientOn && !turning && !dragOn}
               onReady={onReady}
               turnRef={turn}
             />
@@ -429,18 +440,18 @@ const ArtworkTile = ({
               // While loading, only the bar at the bottom shows.
               loading
                 ? "opacity-0"
-                : dragOn && ready
+                : (dragOn || turning) && ready
                   ? "translate-y-0 opacity-100"
                   : "opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
             }`}
           >
-            {modelUrl || dragOn ? (
+            {hoverUrl || dragOn ? (
               <>
                 <Rotate3d size={12} strokeWidth={1.8} className="text-accent" />
                 {ready
-                  ? dragOn && !turning
-                    ? "Drag to turn"
-                    : "Turning in 3D"
+                  ? ambientOn && !turning && !dragOn
+                    ? "Turning in 3D"
+                    : "Drag to turn"
                   : "Loading 3D…"}
               </>
             ) : label ? (
