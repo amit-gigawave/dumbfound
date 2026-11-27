@@ -390,28 +390,11 @@ const ArtworkTile = ({
           </span>
         )}
         {dragUrl && (
-          // While the 3D model loads: a spinner in the middle of the plate, so
-          // it's clear something is coming (shown after a beat, so a model
-          // that is already cached never flashes it).
-          <div
-            aria-hidden={!loading}
-            role={loading ? "status" : undefined}
-            className={`pointer-events-none absolute inset-0 z-10 grid place-items-center transition-opacity duration-300 ${
-              loading ? "opacity-100 delay-150" : "opacity-0"
-            }`}
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/92 px-3.5 py-2 text-[12px] text-ink shadow-[0_6px_20px_-8px_rgba(0,0,0,.35)] backdrop-blur-sm">
-              <span className="size-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none" />
-              Loading 3D
-            </span>
-          </div>
-        )}
-        {dragUrl && (
           // Hover progress: fills over the hover delay, creeps while the model
           // loads, completes when it starts turning, then fades out.
           <div
             aria-hidden
-            className="absolute inset-x-0 bottom-0 h-[3px] bg-rule/60"
+            className="absolute inset-x-0 bottom-0 z-10 h-1 bg-rule/60"
             style={{
               opacity: (hovering || dragOn) && !ready ? 1 : 0,
               transition: "opacity 300ms ease 150ms",
@@ -443,7 +426,7 @@ const ArtworkTile = ({
           <span
             aria-hidden
             className={`pointer-events-none absolute bottom-3.5 left-3.5 z-10 inline-flex translate-y-3 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 ${label ? "text-[12px]" : "text-[10px] uppercase tracking-[0.16em]"} text-ink shadow-[0_4px_14px_-6px_rgba(0,0,0,.3)] backdrop-blur-sm transition-[transform,opacity] duration-500 ease-[cubic-bezier(.3,.7,.3,1)] ${
-              // While loading, the spinner in the middle says it instead.
+              // While loading, only the bar at the bottom shows.
               loading
                 ? "opacity-0"
                 : dragOn && ready
