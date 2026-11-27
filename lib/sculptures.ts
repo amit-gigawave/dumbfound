@@ -6,7 +6,7 @@
  * Step-by-step guide:         docs/adding-artworks.md
  */
 
-import { assetUrl } from "./assets.ts";
+import { MODELS_FROM_R2, assetUrl, modelFile } from "./assets.ts";
 
 export interface Sculpture {
   // ---- Required ----
@@ -131,7 +131,7 @@ export interface ArtworkLook {
 export const AR_DEFAULT_CM = 50;
 
 /** The AR copy of a work's model, built by `npm run ar-models`. */
-export const arModelUrl = (work: Sculpture) => assetUrl(`/ar/${work.slug}.glb`);
+export const arModelUrl = (work: Sculpture) => modelFile(`/ar/${work.slug}.glb`);
 
 /**
  * The light copy the artwork cards turn in 3D (1024 px textures), built by
@@ -140,7 +140,7 @@ export const arModelUrl = (work: Sculpture) => assetUrl(`/ar/${work.slug}.glb`);
  */
 export const previewModelUrl = (work: Sculpture) =>
   work.modelUrl
-    ? assetUrl(`/previews/${work.slug}.glb${work.modelUrl.match(/\?v=\d+/)?.[0] ?? ""}`)
+    ? modelFile(`/previews/${work.slug}.glb${work.modelUrl.match(/\?v=\d+/)?.[0] ?? ""}`)
     : undefined;
 
 export const sculptures: Sculpture[] = [
@@ -1147,9 +1147,16 @@ export const sculptures: Sculpture[] = [
 // The entries above keep site paths (/sculptures/…, /thumbnails/…): the scripts
 // read and write them and find the files under public/. When the R2 bucket is
 // in use (lib/assets.ts), every page gets the bucket's addresses instead.
+//
+// The full-quality masters (/sculptures/) are private: in production
+// (MODELS_FROM_R2) every viewer gets the light preview instead (same geometry,
+// 1024 px textures, scrambled, under a hashed /m/ address). Locally, and in
+// the scripts, modelUrl stays the master, so a new model can be checked and
+// rendered into a thumbnail before its preview is built.
+// Buyers get a master through an expiring link: npm run share-model.
 for (const work of sculptures) {
   work.thumbnail = assetUrl(work.thumbnail);
-  if (work.modelUrl) work.modelUrl = assetUrl(work.modelUrl);
+  if (work.modelUrl && MODELS_FROM_R2) work.modelUrl = previewModelUrl(work);
   if (work.usdzUrl) work.usdzUrl = assetUrl(work.usdzUrl);
 }
 

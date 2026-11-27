@@ -1,5 +1,6 @@
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import "@/components/three/decodeModels";
 
 /** Self-hosted Draco decoder (copied by scripts/copy-draco.mjs). */
 export const DRACO_PATH = "/draco/";

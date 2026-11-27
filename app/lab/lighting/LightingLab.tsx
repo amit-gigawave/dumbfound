@@ -6,6 +6,7 @@ import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import StudioEnvironment from "@/components/three/StudioEnvironment";
 import { DRACO_PATH } from "@/components/three/modelLoader";
+import "@/components/three/decodeModels";
 
 /* ------------------------------------------------------------------ */
 /* Setups                                                              */

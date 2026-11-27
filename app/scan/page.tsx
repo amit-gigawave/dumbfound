@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getArtist } from "@/lib/artists";
+import { assetUrl } from "@/lib/assets";
 import { previewModelUrl, sculptures } from "@/lib/sculptures";
 // The targets' order in public/scan/targets.mind.gz: the tracker reports a
 // picture by its index. Written by `node scripts/scan-targets.mjs`.
@@ -23,8 +24,8 @@ export default function ScanPage() {
       artist: getArtist(w.artistSlug)?.name ?? "",
       modelUrl: previewModelUrl(w)!,
       facing: w.facing ?? 0,
-      target: `/scan/targets/${slug}.jpg`,
+      target: assetUrl(`/scan/targets/${slug}.jpg`),
     };
   });
-  return <ScanAR works={works} targets="/scan/targets.mind.gz" />;
+  return <ScanAR works={works} targets={assetUrl("/scan/targets.mind.gz")} />;
 }
