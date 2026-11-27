@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import type { ConceptWork } from "./types";
 import { mix, useImageStats } from "./imageStats";
 import { FIT_CARD } from "../../three/modelLoader";
@@ -42,6 +42,13 @@ function Live({
   controls: React.RefObject<OrbitControlsImpl | null>;
 }) {
   const [ready, setReady] = useState(false);
+  // The "turn it" hint shows for a few seconds once the model is up.
+  const [hint, setHint] = useState(true);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setHint(false), 4000);
+    return () => clearTimeout(t);
+  }, [ready]);
   useEffect(() => onGone, [onGone]);
   // Load the model only once the glide to this work has landed and the wheel
   // has gone quiet. Loading it earlier would make the glide stutter, and the
@@ -68,7 +75,9 @@ function Live({
           url={work.modelUrl!}
           interactive
           rotateOnly
-          fit={FIT_CARD}
+          fit={
+            window.matchMedia("(max-width: 767px)").matches ? FIT_PHONE : FIT_CARD
+          }
           adaptiveBackground={false}
           reveal={false}
           facing={work.facing}
@@ -81,7 +90,11 @@ function Live({
         />
       )}
       {ready && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[12px] text-[var(--deep)] opacity-60 max-md:-bottom-4">
+        <p
+          className={`pointer-events-none absolute inset-x-0 bottom-0 text-center text-[12px] text-[var(--deep)] transition-opacity duration-700 max-md:-bottom-3 max-md:leading-3 ${
+            hint ? "opacity-60" : "opacity-60 max-md:opacity-0"
+          }`}
+        >
           <span className="[@media(hover:none)]:hidden">Drag to turn</span>
           <span className="hidden [@media(hover:none)]:inline">
             Swipe sideways to turn
@@ -91,6 +104,14 @@ function Live({
     </div>
   );
 }
+
+/**
+ * Phones: the work is framed tighter than on a card (FIT_CARD), so it fills
+ * the tall panel. The still image is scaled by the same ratio (1.09, about
+ * FIT_PHONE / FIT_CARD: max-md:scale-[1.09] on it),
+ * so the hand-over from image to model doesn't jump.
+ */
+const FIT_PHONE = 0.94;
 
 const WHITE: [number, number, number] = [255, 255, 255];
 const INK: [number, number, number] = [24, 22, 20];
@@ -176,6 +197,9 @@ export default function Spotlight({
   const stats = useImageStats(allWorks.map((w) => w.thumbnail));
   const [active, setActive] = useState(0);
   const [query, setQuery] = useState("");
+  // Phones: the search box opens from a button, so the filters take one row.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searching = searchOpen || Boolean(query);
   const [artist, setArtist] = useState<string | null>(null);
   // Slug of the work whose live model has drawn (its image steps aside).
   const [liveReady, setLiveReady] = useState<string | null>(null);
@@ -461,10 +485,13 @@ export default function Spotlight({
       }}
     >
       {/* Find a work: search, 3D, and one artist at a time. */}
+      {/* On phones it is a single row: a search button and the artist chips; the
+          button swaps the chips for the search box. */}
       <div className="absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-[clamp(16px,5vw,72px)] pt-3 text-[var(--deep)] md:pr-[clamp(96px,10vw,160px)]">
-        <div className="flex items-center gap-3">
+        <div className={`items-center gap-3 ${searching ? "flex" : "hidden md:flex"}`}>
           <input
             type="search"
+            autoFocus={searchOpen && !query}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -475,9 +502,9 @@ export default function Spotlight({
             }}
             placeholder="Find a work or artist"
             aria-label="Find a work or artist"
-            className="w-full max-w-[18rem] rounded-full border border-[var(--deep)]/25 bg-white/60 px-4 py-1.5 text-[14px] outline-none placeholder:text-[var(--deep)]/55 focus-visible:border-[var(--deep)]"
+            className="w-full max-w-[18rem] rounded-full border max-md:max-w-none max-md:[&::-webkit-search-cancel-button]:hidden border-[var(--deep)]/25 bg-white/60 px-4 py-1.5 text-[14px] outline-none placeholder:text-[var(--deep)]/55 focus-visible:border-[var(--deep)]"
           />
-          <p className="whitespace-nowrap text-[13px] tabular-nums" aria-live="polite">
+          <p className="hidden whitespace-nowrap text-[13px] tabular-nums md:block" aria-live="polite">
             {filtered
               ? `${works.length} of ${allWorks.length}`
               : `${allWorks.length} works`}
@@ -486,17 +513,41 @@ export default function Spotlight({
             <button
               type="button"
               onClick={clear}
-              className="text-[13px] underline underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="hidden text-[13px] underline underline-offset-4 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 md:inline"
             >
               Clear
             </button>
           )}
+          <button
+            type="button"
+            aria-label="Close search"
+            onClick={() => {
+              setSearchOpen(false);
+              if (query) {
+                setQuery("");
+                restart();
+              }
+            }}
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--deep)]/25 bg-white/40 md:hidden"
+          >
+            <X size={15} aria-hidden />
+          </button>
         </div>
         <div
           role="group"
           aria-label="Filter works"
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+          className={`-mx-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] ${
+            searching ? "hidden md:flex" : "flex"
+          }`}
         >
+          <button
+            type="button"
+            aria-label="Find a work or artist"
+            onClick={() => setSearchOpen(true)}
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-[var(--deep)]/25 bg-white/40 md:hidden"
+          >
+            <Search size={15} aria-hidden />
+          </button>
           {[
             ...artists.map((a) => ({
               key: a.slug,
@@ -560,7 +611,7 @@ export default function Spotlight({
                 panels.current[i] = el;
               }}
               data-i={i}
-              className={`relative grid h-[var(--room-h)] snap-start grid-rows-[1fr_auto] gap-5 px-[clamp(16px,5vw,72px)] pb-[clamp(64px,9vh,104px)] pt-[96px] [@media(hover:none)]:touch-pan-y md:grid-rows-1 md:pt-[104px] md:items-center md:gap-[clamp(24px,5vw,80px)] md:pr-[clamp(96px,10vw,160px)] ${
+              className={`relative grid h-[var(--room-h)] snap-start grid-rows-[1fr_auto] gap-3 px-[clamp(16px,5vw,72px)] pb-[60px] pt-[56px] [@media(hover:none)]:touch-pan-y md:grid-rows-1 md:gap-0 md:pb-[clamp(64px,9vh,104px)] md:pt-[104px] md:items-center md:gap-[clamp(24px,5vw,80px)] md:pr-[clamp(96px,10vw,160px)] ${
                 flip
                   ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
                   : "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
@@ -593,7 +644,7 @@ export default function Spotlight({
                     fill
                     priority={i < 2}
                     sizes="(min-width: 768px) 55vw, 100vw"
-                    className={`object-contain object-bottom drop-shadow-[0_30px_40px_rgba(0,0,0,0.18)] transition-opacity duration-500 ${
+                    className={`object-contain object-bottom max-md:scale-[1.09] max-md:object-center drop-shadow-[0_30px_40px_rgba(0,0,0,0.18)] transition-opacity duration-500 ${
                       i === active && liveReady === w.slug
                         ? "opacity-0"
                         : "opacity-100"
@@ -671,7 +722,7 @@ export default function Spotlight({
                     )}
                   </dl>
                 )}
-                <div className="mt-4 md:mt-8">
+                <div className="mt-8 hidden md:block">
                   <Link
                     href={`/artworks/${w.slug}`}
                     className="group inline-flex items-center gap-3 rounded-full bg-[var(--deep)] py-1.5 pl-5 pr-1.5 text-[14px] text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55)] transition-[gap,box-shadow] duration-300 hover:gap-4 hover:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.6)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--deep)]"
@@ -750,7 +801,7 @@ export default function Spotlight({
 
       {/* Step through the works one at a time, with how far along you are. */}
       {works.length > 0 && (
-        <div className="absolute bottom-[clamp(16px,3vh,28px)] left-[clamp(16px,5vw,72px)] flex items-center gap-3 text-[13px] tabular-nums text-[var(--deep)]">
+        <div className="absolute bottom-[clamp(12px,3vh,28px)] left-[clamp(16px,5vw,72px)] flex items-center gap-3 text-[13px] tabular-nums text-[var(--deep)] max-md:right-[clamp(16px,5vw,72px)]">
           <div className="flex gap-1">
             {(
               [
@@ -782,6 +833,15 @@ export default function Spotlight({
               style={{ width: `${((active + 1) / works.length) * 100}%` }}
             />
           </span>
+          {works[active] && (
+            <Link
+              href={`/artworks/${works[active].slug}`}
+              className="ml-auto inline-flex items-center gap-2 rounded-full bg-[var(--deep)] py-2 pl-4 pr-3 text-[13px] text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55)] md:hidden"
+            >
+              Open this work
+              <ArrowRight size={15} aria-hidden />
+            </Link>
+          )}
         </div>
       )}
     </div>
