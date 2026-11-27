@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sculpted India: architecture of both sites</title>
+<style>
+  html, body { margin: 0; background: #f7f6f3; }
+  svg { display: block; width: 100%; max-width: 2000px; height: auto; margin: 0 auto;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .title { font-size: 40px; font-weight: 700; fill: #1b1b1b; }
+  .sub   { font-size: 20px; fill: #555; }
+  .bt    { font-size: 24px; font-weight: 700; fill: #1b1b1b; }
+  .hd    { font-size: 20px; font-weight: 700; fill: #333; letter-spacing: .03em; }
+  .b     { font-size: 18px; fill: #333; }
+  .code  { font-family: Consolas, "Cascadia Mono", monospace; font-size: 18px; fill: #333; }
+  .lab   { font-size: 16px; fill: #444; }
+  .note  { font-size: 16px; fill: #555; }
+  .bn    { font-size: 15px; font-weight: 700; fill: #1b1b1b; }
+  .arrow  { stroke: #444; stroke-width: 2.4; fill: none; marker-end: url(#ah); }
+  .arrowb { stroke: #2f6db5; stroke-width: 2.4; fill: none; marker-end: url(#ahb); }
+  .arrowp { stroke: #6c47c7; stroke-width: 2.4; fill: none; stroke-dasharray: 9 6; marker-end: url(#ahp); }
+  .yellow { fill: #fff3d6; stroke: #d4a017; }
+  .green  { fill: #e5f5e9; stroke: #2e8b57; }
+  .blue   { fill: #e3eefc; stroke: #2f6db5; }
+  .red    { fill: #fde2e2; stroke: #c62828; }
+  .purple { fill: #efe9fc; stroke: #6c47c7; }
+  .grey   { fill: #ececec; stroke: #777; }
+  rect.box { stroke-width: 2.5; rx: 12; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1840" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f6db5"/></marker>
+    <marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c47c7"/></marker>
+  </defs>
+  <text x="40" y="66" class="title">Sculpted India: the two sites and how they connect</text>
+  <text x="40" y="104" class="sub">The website shows the work; the 8th Wall scan app puts it on a printed card. Both read the same 3D models, which live on Cloudflare R2.</text>
+  <rect class="box grey" x="500" y="135" width="700" height="78"/>
+  <text x="520" y="168" class="bt">Visitor's browser (desktop or phone)</text>
+  <text x="520" y="196" class="b">pages, 3D viewers, "View in AR" (Scene Viewer / Quick Look)</text>
+  <rect class="box grey" x="1300" y="135" width="660" height="78"/>
+  <text x="1320" y="168" class="bt">Visitor's phone camera + printed card</text>
+  <text x="1320" y="196" class="b">the QR on the card opens the work's own scan link</text>
+  <rect class="box blue" x="500" y="280" width="700" height="540"/>
+  <text x="520" y="316" class="bt">Website</text>
+  <text x="630" y="316" class="code">dft-sculpture.vercel.app</text>
+  <text x="520" y="344" class="note">Next.js 16 · React 19 · Three.js (R3F) · Tailwind 4 · Vercel (deploys main of the GitHub repo)</text>
+  <text x="520" y="384" class="hd">Pages</text>
+  <text x="520" y="414" class="b">• Home: hero with a 3D work</text>
+  <text x="520" y="444" class="b">• Artworks: Cards (hover loads 3D,</text>
+  <text x="536" y="467" class="b">drag turns), Spotlight, True</text>
+  <text x="536" y="490" class="b">scale</text>
+  <text x="520" y="520" class="b">• Artwork page: 3D viewer, photo,</text>
+  <text x="536" y="543" class="b">"View in AR"</text>
+  <text x="520" y="573" class="b">• Artists · Events · Blog ·</text>
+  <text x="536" y="596" class="b">Enquiry</text>
+  <text x="520" y="626" class="b">• /scan redirects to the scan app</text>
+  <text x="870" y="384" class="hd">Server side</text>
+  <text x="870" y="414" class="b">• /api/scan/[slug]: one work for</text>
+  <text x="886" y="437" class="b">the scan app (static, CORS *)</text>
+  <text x="870" y="467" class="b">• /m/&lt;hash&gt;.bin | .glb: rewritten</text>
+  <text x="886" y="490" class="b">to R2, cached a year, CORS *</text>
+  <text x="870" y="520" class="b">• lib/model-map.ts: slug → hashed</text>
+  <text x="886" y="543" class="b">name (written by r2-sync)</text>
+  <text x="870" y="573" class="b">• lib/model-codec.ts: viewers</text>
+  <text x="886" y="596" class="b">unscramble previews in memory</text>
+  <text x="870" y="626" class="b">• Viewers use the 1024 px</text>
+  <text x="886" y="649" class="b">preview, never the master</text>
+  <rect class="box purple" x="1300" y="280" width="660" height="540"/>
+  <text x="1320" y="316" class="bt">Scan app</text>
+  <text x="1425" y="316" class="code">sculpted-india-ar.vercel.app</text>
+  <text x="1320" y="344" class="note">8th Wall engine (self-hosted, no app key) · webpack · Vercel</text>
+  <text x="1320" y="392" class="b">• Link ?scan=&lt;slug&gt; opens that one work only (old ?work= cards</text>
+  <text x="1336" y="415" class="b">still work); no link: a message and "See the artworks"</text>
+  <text x="1320" y="445" class="b">• src/scan-controller.ts loads image-targets/&lt;slug&gt;.json and</text>
+  <text x="1336" y="468" class="b">watches for that one picture</text>
+  <text x="1320" y="498" class="b">• Picture found: the work stands on it (world tracking), its model</text>
+  <text x="1336" y="521" class="b">loaded from R2</text>
+  <text x="1320" y="551" class="b">• Drag to rotate · pinch to resize · ✕ scan again</text>
+  <text x="1320" y="581" class="b">• "Back to the artwork" returns to the site</text>
+  <text x="1320" y="611" class="b">• image-targets/ (53): added in the 8th Wall editor, named by slug</text>
+  <text x="1320" y="641" class="b">• No model is bundled: the app went from 194 MB to 55 MB</text>
+  <rect class="box grey" x="500" y="880" width="1460" height="360"/>
+  <text x="520" y="914" class="bt">Cloudflare R2</text>
+  <rect class="box green" x="520" y="934" width="690" height="285"/>
+  <text x="540" y="968" class="bt">dft-sculpture-assets</text>
+  <text x="790" y="968" class="lab">public bucket: only Vercel reads it</text>
+  <text x="540" y="1002" class="b">• /m/&lt;hash&gt;.bin: previews + hero models, scrambled</text>
+  <text x="540" y="1032" class="b">• /m/&lt;hash&gt;.glb: AR copies, plain, real size, 1024 px</text>
+  <text x="540" y="1062" class="b">• thumbnails and artwork photos</text>
+  <rect class="box red" x="1250" y="934" width="690" height="285"/>
+  <text x="1270" y="968" class="bt">dft-sculpture-masters</text>
+  <text x="1520" y="968" class="lab">private bucket: no public address</text>
+  <text x="1270" y="1002" class="b">• sculptures/&lt;slug&gt;.glb: the 53 full-quality masters</text>
+  <text x="1270" y="1032" class="b">• never shown on a page; they leave only as expiring signed links</text>
+  <rect class="box grey" x="1250" y="1290" width="690" height="70"/>
+  <text x="1270" y="1322" class="bt">Buyer</text>
+  <text x="1270" y="1347" class="b">expiring download link (48 h by default, 7 days at most)</text>
+  <rect class="box yellow" x="40" y="135" width="400" height="335"/>
+  <text x="58" y="170" class="bt">Studio PC: model pipeline</text>
+  <text x="58" y="200" class="b">• add-model: scan (USDZ) → Blender →</text>
+  <text x="74" y="223" class="b">checks → Draco → thumbnail</text>
+  <text x="58" y="253" class="b">• preview-models (1024 px) · ar-models</text>
+  <text x="74" y="276" class="b">(real size, 1024 px)</text>
+  <text x="58" y="306" class="b">• r2-sync: upload, write</text>
+  <text x="74" y="329" class="b">lib/model-map.ts</text>
+  <text x="58" y="359" class="b">• share-model: buyer link</text>
+  <rect class="box yellow" x="40" y="500" width="400" height="300"/>
+  <text x="58" y="535" class="bt">Studio PC: scan material</text>
+  <text x="58" y="565" class="b">• studio-targets: print pictures +</text>
+  <text x="74" y="588" class="b">ready-made targets</text>
+  <text x="58" y="618" class="b">• studio-cards: a QR to ?scan=&lt;slug&gt;</text>
+  <text x="74" y="641" class="b">per work</text>
+  <text x="58" y="671" class="b">• scan-cards-sheet: all 53 cards on</text>
+  <text x="74" y="694" class="b">one page (HTML + PDF)</text>
+  <rect class="box yellow" x="40" y="830" width="400" height="270"/>
+  <text x="58" y="865" class="bt">8th Wall project</text>
+  <text x="58" y="895" class="b">• Documents/8th Wall/Sculpted_India</text>
+  <text x="74" y="918" class="b">(own git repo)</text>
+  <text x="58" y="948" class="b">• editor: add a target, name it with</text>
+  <text x="74" y="971" class="b">the slug</text>
+  <text x="58" y="1001" class="b">• deploy.sh: build + deploy to Vercel</text>
+  <rect class="box yellow" x="40" y="1130" width="400" height="110"/>
+  <text x="58" y="1165" class="bt">Kept locally</text>
+  <text x="58" y="1193" class="b">original scans: .glb-backup/source</text>
+  <text x="58" y="1218" class="b">masters are also in private R2</text>
+  <path class="arrow" d="M850,213 L850,280"/>
+  <circle cx="850" cy="247" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="850" y="253" text-anchor="middle" class="bn">1</text>
+  <path class="arrow" d="M1630,213 L1630,280"/>
+  <circle cx="1630" cy="247" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1630" y="253" text-anchor="middle" class="bn">2</text>
+  <path class="arrow" d="M1300,380 L1200,380"/>
+  <circle cx="1250" cy="366" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1250" y="372" text-anchor="middle" class="bn">3</text>
+  <path class="arrow" d="M1300,460 L1200,460"/>
+  <circle cx="1250" cy="446" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1250" y="452" text-anchor="middle" class="bn">4</text>
+  <path class="arrow" d="M1300,540 L1200,540"/>
+  <circle cx="1250" cy="526" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1250" y="532" text-anchor="middle" class="bn">5</text>
+  <path class="arrow" d="M1200,620 L1300,620"/>
+  <circle cx="1250" cy="606" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1250" y="612" text-anchor="middle" class="bn">6</text>
+  <path class="arrow" d="M850,820 L850,880"/>
+  <circle cx="850" cy="850" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="850" y="856" text-anchor="middle" class="bn">7</text>
+  <path class="arrowb" d="M420,430 L470,430 L470,1060 L520,1060"/>
+  <circle cx="470" cy="900" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="470" y="906" text-anchor="middle" class="bn">8</text>
+  <path class="arrowp" d="M440,330 L500,330"/>
+  <circle cx="470" cy="316" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="470" y="322" text-anchor="middle" class="bn">9</text>
+  <path class="arrowp" d="M440,870 L1630,870 L1630,820"/>
+  <circle cx="1000" cy="870" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1000" y="876" text-anchor="middle" class="bn">10</text>
+  <path class="arrow" d="M1590,1240 L1590,1290"/>
+  <circle cx="1590" cy="1265" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="1590" y="1271" text-anchor="middle" class="bn">11</text>
+  <text x="40" y="1420" class="hd">How to read it</text>
+  <circle cx="60" cy="1452" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1458" text-anchor="middle" class="bn">1</text>
+  <text x="90" y="1458" class="b">The browser opens pages, thumbnails and the 3D viewers from the website.</text>
+  <circle cx="60" cy="1488" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1494" text-anchor="middle" class="bn">2</text>
+  <text x="90" y="1494" class="b">A phone scans the QR on a printed card: sculpted-india-ar.vercel.app/?scan=&lt;slug&gt;. One work per link.</text>
+  <circle cx="60" cy="1524" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1530" text-anchor="middle" class="bn">3</text>
+  <text x="90" y="1530" class="b">The scan app asks the site for that one work: GET /api/scan/&lt;slug&gt; returns title, artist, the work's page and its model address.</text>
+  <circle cx="60" cy="1560" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1566" text-anchor="middle" class="bn">4</text>
+  <text x="90" y="1566" class="b">It loads the work's AR copy from the site's /m/&lt;hash&gt;.glb (CORS is on). No model is stored in the app.</text>
+  <circle cx="60" cy="1596" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1602" text-anchor="middle" class="bn">5</text>
+  <text x="90" y="1602" class="b">"Back to the artwork" returns the visitor to /artworks/&lt;slug&gt; on the website.</text>
+  <circle cx="60" cy="1632" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1638" text-anchor="middle" class="bn">6</text>
+  <text x="90" y="1638" class="b">The old /scan address on the website redirects to the scan app.</text>
+  <circle cx="60" cy="1668" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1674" text-anchor="middle" class="bn">7</text>
+  <text x="90" y="1674" class="b">Vercel rewrites /m/&lt;hash&gt; to the public R2 bucket, so the bucket's address never appears in a page.</text>
+  <circle cx="60" cy="1704" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1710" text-anchor="middle" class="bn">8</text>
+  <text x="90" y="1710" class="b">npm run r2-sync uploads previews, AR copies and thumbnails (public) and masters (private), then rewrites lib/model-map.ts.</text>
+  <circle cx="60" cy="1740" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1746" text-anchor="middle" class="bn">9</text>
+  <text x="90" y="1746" class="b">git push to GitHub: Vercel builds and deploys the website. Push the website first when both change.</text>
+  <circle cx="60" cy="1776" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1782" text-anchor="middle" class="bn">10</text>
+  <text x="90" y="1782" class="b">./deploy.sh builds the scan app and deploys it to Vercel (project sculpted-india-ar).</text>
+  <circle cx="60" cy="1812" r="15" fill="#fff" stroke="#333" stroke-width="2"/><text x="60" y="1818" text-anchor="middle" class="bn">11</text>
+  <text x="90" y="1818" class="b">npm run share-model signs an expiring link to one master in the private bucket, for a buyer.</text>
+  <path class="arrow" d="M1480,1414 L1540,1414"/>
+  <text x="1552" y="1420" class="lab">runs when someone visits</text>
+  <path class="arrowb" d="M1480,1444 L1540,1444"/>
+  <text x="1552" y="1450" class="lab">upload from the studio PC</text>
+  <path class="arrowp" d="M1480,1474 L1540,1474"/>
+  <text x="1552" y="1480" class="lab">deploy (git push / deploy.sh)</text>
+</svg>
+</body>
+</html>
