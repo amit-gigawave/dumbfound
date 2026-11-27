@@ -1,6 +1,6 @@
 import { getArtist } from "@/lib/artists";
 import { MODEL_MAP } from "@/lib/model-map";
-import { sculptures } from "@/lib/sculptures";
+import { AR_DEFAULT_CM, sculptures } from "@/lib/sculptures";
 
 /*
  * One work, for the 8th Wall scan app (sculpted-india-ar.vercel.app, a
@@ -49,6 +49,8 @@ export async function GET(
       title: w.title,
       artist: getArtist(w.artistSlug)?.name ?? "",
       model: ORIGIN + MODEL_MAP[`/ar/${w.slug}.glb`],
+      // The AR copy is built this tall (metres = heightCm / 100): the scan app sizes it to the card from this.
+      heightCm: w.heightCm ?? AR_DEFAULT_CM,
       page: `${ORIGIN}/artworks/${w.slug}`,
     },
     { headers },
