@@ -115,7 +115,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/sculptures/:path*", headers: staticAsset },
-      { source: "/m/:file", headers: immutable },
+      {
+        source: "/m/:file",
+        headers: [
+          ...immutable,
+          // The 8th Wall scan app (another domain) loads AR copies from here.
+          { key: "Access-Control-Allow-Origin", value: "*" },
+        ],
+      },
       { source: "/thumbnails/:path*", headers: staticAsset },
       { source: "/draco/:path*", headers: staticAsset },
       // The scan page's targets (4 MB) and pictures.
