@@ -78,6 +78,12 @@ listed at the end of the page. Ganesha's target is a crop of a square upload,
 so its cropped picture is printed. The last run is in
 `Sculpted_India_all/a4-one-per-page/`.
 
+`--edge` writes the cards with a detailed frame around the picture (targets
+named `<slug>-edge`, made by `node scripts/studio-targets.mjs --out <folder>
+--edge` and copied into the app's `image-targets/`); their links add `&edge=1`.
+Last run: `Sculpted_India_all/a4-edge-detail/`. Why and what was measured:
+the app's `docs/scan-stability.md`.
+
 ## Order when both change
 
 The site first (the app asks it for every work), then the app.

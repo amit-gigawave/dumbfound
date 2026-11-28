@@ -5,7 +5,9 @@
 // Writes one self-contained HTML file (pictures and QR codes embedded) and a PDF.
 //
 //   node scripts/scan-cards-sheet.mjs --targets "<8th Wall project>/image-targets" --out "<folder>"
-//        [--base https://sculpted-india-ar.vercel.app]
+//        [--base https://sculpted-india-ar.vercel.app] [--edge]
+//   --edge: the cards with the detailed frame (targets named <slug>-edge, from
+//   `studio-targets.mjs --edge`); their links add &edge=1.
 //
 // A work is included when the project has a target named with its slug
 // (docs/scan-8thwall.md). Works without one are listed at the end.
@@ -22,6 +24,7 @@ const arg = (n, d) => {
 const TARGETS = arg("--targets");
 const OUT = arg("--out");
 if (!TARGETS || !OUT) throw new Error('usage: --targets "<project>/image-targets" --out "<folder>" [--base <url>]');
+const EDGE = process.argv.includes("--edge");
 const BASE = arg("--base", "https://sculpted-india-ar.vercel.app").replace(/\/$/, "");
 
 // The printed picture is PICTURE_W x PICTURE_H mm (3:4, like every target). The app works real size
@@ -48,7 +51,7 @@ const esc = (s) =>
 const cards = [];
 const missing = [];
 for (const w of catalogueOrder(sculptures.filter((s) => s.modelUrl))) {
-  const json = join(TARGETS, `${w.slug}.json`);
+  const json = join(TARGETS, `${w.slug}${EDGE ? "-edge" : ""}.json`);
   if (!existsSync(json)) {
     missing.push(w);
     continue;
@@ -60,7 +63,7 @@ for (const w of catalogueOrder(sculptures.filter((s) => s.modelUrl))) {
   const whole = p.left === 0 && p.top === 0 && p.width === p.originalWidth && p.height === p.originalHeight;
   const picture = readFileSync(join(TARGETS, whole ? t.resources.originalImage : t.resources.croppedImage));
   if (!whole) console.log(`${w.slug}: printing the cropped picture (the target is a crop of its upload)`);
-  const url = `${BASE}/?scan=${w.slug}&card=${PICTURE_H}`;
+  const url = `${BASE}/?scan=${w.slug}${EDGE ? "&edge=1" : ""}&card=${PICTURE_H}`;
   const qr = await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#1c1a17", light: "#0000" } });
   cards.push({ w, artist: getArtist(w.artistSlug)?.name ?? "", picture: picture.toString("base64"), qr, url });
 }
