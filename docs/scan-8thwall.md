@@ -66,8 +66,17 @@ node scripts/scan-cards-sheet.mjs --targets "C:/Users/Tharu/Documents/8th Wall/S
 
 Writes `scan-cards.html` (one self-contained page) and `scan-cards.pdf`: every
 work that has a target in the app, as a print card with the exact picture the
-app looks for and a QR code to its `?scan=` link, two cards to an A4 sheet.
-Works without a target are listed at the end of the page.
+app looks for and a QR code to its scan link, **one card to an A4 page**
+(since 2026-11-28; A3 isn't available and a bigger picture can be read from
+further away). The picture prints 180 x 240 mm and the link carries
+`&card=240`, the printed picture's height in mm, which the app needs to show
+the work at real size (without `&card=` it assumes the first cards' 132.5 mm).
+Print at 100% ("actual size", not "fit to page"), on matt paper, flat; a ruler
+on the printed picture should read 240 mm. The cards for the old small print
+keep their old `?scan=<slug>` links and still work. Works without a target are
+listed at the end of the page. Ganesha's target is a crop of a square upload,
+so its cropped picture is printed. The last run is in
+`Sculpted_India_all/a4-one-per-page/`.
 
 ## Order when both change
 
