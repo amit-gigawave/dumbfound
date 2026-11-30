@@ -8,8 +8,9 @@ import { AR_DEFAULT_CM, sculptures } from "@/lib/sculptures";
  * `<app>/?scan=<slug>`; the app asks here for that work only, so a link can
  * never reach another work's model.
  *
- * The model is the work's AR copy on R2 (plain GLB, metres, base-centred,
- * turned to its facing), always by its hashed /m/ address from
+ * The model is the work's scan copy on R2: its AR copy (plain GLB, metres,
+ * base-centred, turned to its facing) simplified to at most 100k triangles so
+ * the phone draws faster (scripts/make-scan-models.mjs); the AR copy if none, always by its hashed /m/ address from
  * lib/model-map.ts, never a local file, so even a local test of the app
  * loads it from R2. Works without an uploaded AR copy get a 404.
  */
@@ -48,7 +49,8 @@ export async function GET(
       slug: w.slug,
       title: w.title,
       artist: getArtist(w.artistSlug)?.name ?? "",
-      model: ORIGIN + MODEL_MAP[`/ar/${w.slug}.glb`],
+      // The lighter scan copy (scripts/make-scan-models.mjs, at most 100k triangles) when uploaded, else the AR copy.
+      model: ORIGIN + (MODEL_MAP[`/scan/${w.slug}.glb`] ?? MODEL_MAP[`/ar/${w.slug}.glb`]),
       // The AR copy is built this tall (metres = heightCm / 100): the scan app sizes it to the card from this.
       heightCm: w.heightCm ?? AR_DEFAULT_CM,
       page: `${ORIGIN}/artworks/${w.slug}`,

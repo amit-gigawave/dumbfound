@@ -106,7 +106,7 @@ const nextConfig: NextConfig = {
   // under /m/.
   async rewrites() {
     if (!modelsFromR2) return [];
-    const hidden = ["sculptures", "previews", "ar", "hero"].map((dir) => ({
+    const hidden = ["sculptures", "previews", "ar", "scan", "hero"].map((dir) => ({
       source: `/${dir}/:path*`,
       destination: "/_not-found-models",
     }));

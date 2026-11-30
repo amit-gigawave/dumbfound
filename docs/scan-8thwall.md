@@ -41,7 +41,9 @@ phone ──?scan=<slug>──► 8th Wall app
   `https://dft-sculpture.vercel.app`).
 - `/m/` files send `Access-Control-Allow-Origin: *` (next.config.ts) so the app,
   on its own domain, can load them. The bucket's address stays hidden.
-- No model ships with the app. A model updated here (`npm run ar-models`,
+- The app gets the work's **scan copy** (`public/scan/<slug>.glb`, `npm run scan-models`): the AR copy simplified to
+  at most 100k triangles (2026-11-30: the phone drew only 19-40 fps; some AR copies have 0.8-3.2M triangles).
+- No model ships with the app. A model updated here (`npm run ar-models`, `npm run scan-models`,
   `npm run r2-sync`, deploy) shows in the app within minutes, without
   rebuilding the app.
 

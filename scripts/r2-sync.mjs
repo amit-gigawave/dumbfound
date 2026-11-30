@@ -13,7 +13,7 @@
 // What goes where:
 //   private bucket (R2_PRIVATE_BUCKET)  /sculptures/<slug>.glb  full-quality masters
 //   public bucket  (R2_BUCKET)          /m/<hash>.bin   previews + hero models, scrambled
-//                                       /m/<hash>.glb   AR copies (plain: phones read them)
+//                                       /m/<hash>.glb   AR + scan-app copies (plain: phones read them)
 //                                       /thumbnails/, /artworks/  images
 // <hash> is the first 32 hex of the uploaded file's SHA-256, so names can't be
 // guessed and a changed model gets a new name. The site serves /m/ from its own
@@ -110,6 +110,7 @@ for (const w of works) {
   if (!w.modelUrl) continue;
   addModel(`/previews/${w.slug}.glb`, true);
   addModel(`/ar/${w.slug}.glb`, false);
+  addModel(`/scan/${w.slug}.glb`, false);   // lighter copy for the 8th Wall scan app
 }
 for (const f of readdirSync("public/hero")) if (f.endsWith(".glb")) addModel(`/hero/${f}`, true);
 

@@ -48,7 +48,7 @@ a year). `lib/model-map.ts` (generated, committed) maps each site path to its
 
 - **`next.config.ts`**: when `R2_PUBLIC_ORIGIN` is set in a production build,
   it (1) rewrites `/m/:file` to `<origin>/m/:file`, (2) makes `/sculptures/`,
-  `/previews/`, `/ar/` and `/hero/` return 404 (they're still in git, so they
+  `/previews/`, `/ar/`, `/scan/` and `/hero/` return 404 (they're still in git, so they
   are deployed), (3) sets `MODELS_FROM_R2=1` for the code, and (4) sends
   `CDN-Cache-Control` so Vercel's CDN keeps its own copy of `/m/` files.
 - **`lib/assets.ts`**: `modelFile(path)` gives the `/m/` name from
@@ -64,6 +64,8 @@ a year). `lib/model-map.ts` (generated, committed) maps each site path to its
   LightingLab). **A new component that loads models must do the same**, or
   it gets a scrambled file it can't read.
 - **`scripts/make-ar-models.mjs`**: AR copies shrink textures to 1024 px.
+- **`scripts/make-scan-models.mjs`** (`npm run scan-models`): the 8th Wall scan app's copies, `public/scan/<slug>.glb` = the AR copy
+  simplified to at most 100k triangles (meshoptimizer, permissive across texture seams). Run after `ar-models`, before `r2-sync`.
 
 ## Adding or replacing a model
 
@@ -100,7 +102,7 @@ then rebuild the rest.
 ```bash
 # each master (slugs are in lib/sculptures.ts):
 npx wrangler r2 object get dft-sculpture-masters/sculptures/<slug>.glb --remote --file public/sculptures/<slug>.glb
-npm run preview-models && npm run ar-models
+npm run preview-models && npm run ar-models && npm run scan-models
 # hero models: copy public/hero/*.glb from the studio PC (or an older commit:
 # git checkout 8b99d3b -- public/hero)
 ```
