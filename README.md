@@ -98,7 +98,7 @@ components/
   SculptureScene.tsx    Shared 3D viewer (auto-frames models with the `fit` prop)
   ThumbnailStage.tsx    Scene used to render thumbnails
   ARButton.tsx          AR: Android in-browser AR (WebXRStage, Scene Viewer fallback), iOS Quick Look, QR code on desktop
-  WebXRStage.tsx        Android in-browser AR: our own WebXR session (three.js, ARCore). The work is placed once on a floor-ring tap and then locked: no drag, turn or resize
+  WebXRStage.tsx        Guided in-browser AR session on Android (model-viewer), with on-screen guidance
   SearchDialog.tsx      Site search
   Navbar (page links, search and a dark Enquire button to /contact; on phones Enquiry stays in the menu), Footer, EnquiryBand (WhatsApp / email call to action above the footer), PageHeader, MobileMenu, Contact, Magnetic, RevealObserver
   gallery/              Artwork and artist tiles, artwork stage, artist filter, portrait fan
@@ -129,7 +129,7 @@ public/
   sculptures/           GLB models (the web viewer). Raw .usdz/.usdc scans are dropped here
                         for conversion but not committed
   ar/                   AR copies of the models, in metres (built by `npm run ar-models`)
-  vendor/               model-viewer 4.3.1 (Apache-2.0): no longer used by AR (WebXRStage is our own session); kept in case
+  vendor/               model-viewer 4.3.1 (Apache-2.0), loaded only for AR on Android
   thumbnails/           Rendered thumbnails of 3D works (WebP)
   artworks/             Photos of works without a model
   artists/              Artist portraits
