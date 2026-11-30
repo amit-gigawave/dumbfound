@@ -95,3 +95,19 @@ The site first (the app asks it for every work), then the app.
 - The camera needs `https://` on a phone.
 - Placement needs world tracking; the work stays where it was placed after the
   picture leaves view.
+
+## State at the end of 2026-11-30 (for the next session)
+
+- **The scan app's default is now "map the space, then lock it"** (move the phone around the card for a few seconds,
+  then the work is placed once and the card is never read again). Link options and everything tried are in the app's
+  `docs/scan-stability.md` (newest section: "HANDOVER 2026-11-30") and `src/scan-controller.README.md`. Links from this
+  site's QR codes (`?scan=<slug>`, `&edge=1`, `&card=240`) are unchanged.
+- **Android "View in AR" on this site is still `<model-viewer>` WebXR** (free placement, draggable). A locked own-WebXR
+  session was built and reverted the same day (commits 8c7ea59, c4e654c) at the user's request, and so was a "Steady AR on
+  the floor" hand-off button in the scan app. Nothing here links the two apps beyond `?ar=1`.
+- **Faceted Head (`shah-faceted-head`) is hidden** with the new `hidden: true` flag in `lib/sculptures.ts` (kept in the
+  file, model and thumbnail untouched; `sculptures` is the shown list, `allSculptures` is all; see
+  [adding-artworks.md](adding-artworks.md)). Its `/artworks/` page and `/api/scan/` feed return 404.
+- Deploy: `ayan/main` (ayanalimevv/dft-sculpture) is what Vercel on Ayan's account builds. `origin/main`
+  (amit-gigawave/dumbfound) has diverged (52 commits we lack, 65 ours it lacks) and its deploys have been failing since
+  2026-11-25 (see the README to-do); it was deliberately not merged.
