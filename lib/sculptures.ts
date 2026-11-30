@@ -43,6 +43,8 @@ export interface Sculpture {
    * heights use AR_DEFAULT_CM. Re-run `npm run ar-models -- <slug>` after changing it.
    */
   heightCm?: number;
+  /** true: kept in the file (model, thumbnail, entry) but left out of the site, the scan feed and the lists. Remove the line to show it again. */
+  hidden?: boolean;
   /**
    * What the work shows, for grouping the artworks grid: "head" (a head or
    * bust), "figure" (a whole body; the default when left out) or "other" (an
@@ -143,7 +145,7 @@ export const previewModelUrl = (work: Sculpture) =>
     ? modelFile(`/previews/${work.slug}.glb${work.modelUrl.match(/\?v=\d+/)?.[0] ?? ""}`)
     : undefined;
 
-export const sculptures: Sculpture[] = [
+export const allSculptures: Sculpture[] = [
   // Descriptions (2026-11-19, at the user's request) are written only from each
   // work's sourced details below: title, artist, medium, size, year, edition, and
   // the source's own title where it is "Untitled". Plain readings of a title (an
@@ -1007,6 +1009,7 @@ export const sculptures: Sculpture[] = [
   // Titled "Untitled (Head)" in its source; descriptive name used on the site, as for the other Himmat Shah heads.
   {
     slug: "shah-faceted-head",
+    hidden: true,
     form: "head",
     title: "Faceted Head",
     description: "A bronze head by Himmat Shah, 52 × 19 × 26 inches, from an edition of 5 plus an artist's proof. Listed in its source as Untitled (Head).",
@@ -1171,11 +1174,14 @@ export const sculptures: Sculpture[] = [
 // the scripts, modelUrl stays the master, so a new model can be checked and
 // rendered into a thumbnail before its preview is built.
 // Buyers get a master through an expiring link: npm run share-model.
-for (const work of sculptures) {
+for (const work of allSculptures) {
   work.thumbnail = assetUrl(work.thumbnail);
   if (work.modelUrl && MODELS_FROM_R2) work.modelUrl = previewModelUrl(work);
   if (work.usdzUrl) work.usdzUrl = assetUrl(work.usdzUrl);
 }
+
+/** The works the site shows: everything in allSculptures except those marked hidden. */
+export const sculptures: Sculpture[] = allSculptures.filter((s) => !s.hidden);
 
 export const getSculpture = (slug: string): Sculpture | undefined =>
   sculptures.find((s) => s.slug === slug);
