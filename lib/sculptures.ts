@@ -882,9 +882,9 @@ export const allSculptures: Sculpture[] = [
     longDescription:
       "Listed in its source as Untitled (Female Head, nose ring, red collar), this bronze head by Thota Vaikuntam is dated 2025 and measures 26 × 17 × 24 inches, about 66 centimetres tall. It belongs to an edition of 9 plus an artist's proof.\n\nThe face is a rounded oval in grey-brown bronze, with dark hair parted at the centre and small braided ornaments at the hairline on both sides. A broad yellow band crosses the forehead, and a large round bindi in orange-red sits at its centre. Heavy brows meet the long, straight nose, and the almond-shaped eyes look straight ahead. A ring hangs from one nostril, and a second, smaller ornament hangs from the centre of the nose just above the upper lip. Round earrings hang from both ears. Below the lips, a pointed yellow triangle runs down to the chin.\n\nA thin ring circles the neck, and a short vertical ridge marks its front. At the base, an orange-red collar opens in a shallow V. The bindi recalls the large vermilion bindis of the women in Thota's paintings.",
     artistSlug: "thota-vaikuntam",
-    thumbnail: "/thumbnails/thota-female-head-with-nose-ring.webp?v=6",
+    thumbnail: "/thumbnails/thota-female-head-with-nose-ring.webp?v=7",
     modelUrl: "/sculptures/thota-female-head-with-nose-ring.glb",
-    look: { metalness: 0.8, roughness: 2, reflections: 0.8, light: 1.95, sideLights: 0.45 },
+    look: { metalness: 0.65, reflections: 0.8, light: 1.95, sideLights: 1.35 },
     facing: 260,
     material: "Bronze",
     year: "2025",
