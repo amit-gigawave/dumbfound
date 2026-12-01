@@ -1,82 +1,145 @@
-# Models and thumbnails on Cloudflare R2
+# Models on Cloudflare R2 (hashed, scrambled, same domain)
 
-The live site doesn't serve its heavy files itself. Each work's model
-(`/sculptures/`), AR copy (`/ar/`), card preview (`/previews/`) and thumbnail
-(`/thumbnails/`, or a photo in `/artworks/`) is loaded from a Cloudflare R2
-bucket, under the same path.
+> **Decisions, history and the TODO list are in [`r2-handoff.md`](r2-handoff.md).**
+
+## In one paragraph
+
+The site never shows a full-quality model. Visitors get the light **preview**
+(same geometry, 1024 px textures), **scrambled** so it isn't a valid 3D file
+until our viewer unscrambles it in memory, under a **hashed name** on the
+site's **own domain**: `dumbfound.vercel.app/m/<hash>.bin`. Vercel fetches
+`/m/` from the R2 bucket behind the scenes, so the bucket's address never
+appears in a page. "View in AR" gets a plain 1024 px AR copy (`/m/<hash>.glb`),
+because the phone's AR app reads that file itself. The **full-quality masters**
+sit in a private bucket and only leave it as expiring buyer links
+(`npm run share-model`). This copies the useful parts of Sketchfab's approach.
+
+**Honest limit:** a browser must download a model to show it. Scrambling stops
+"save as" and casual copying, not a developer who reads our JavaScript (the
+same is true of Sketchfab). The AR copies are plain by necessity; their
+1024 px textures are the protection there.
+
+## Current setup (2026-11-26)
+
+| | |
+|---|---|
+| Cloudflare account | `c25d290cfbd25939cd2202c62c3f9378` |
+| Public bucket | `dft-sculpture-assets`, origin `https://pub-d2dbe35c493749c5869b7567ef6aaf3a.r2.dev` (only Vercel uses it) |
+| Private bucket | `dft-sculpture-masters` (no public address) |
+| Vercel env | **`R2_PUBLIC_ORIGIN`** = the public bucket's origin above. Nothing else. **Not** `NEXT_PUBLIC_ASSET_BASE` (that would put the bucket's address in every page). |
+| `.env.local` (studio PC, not committed) | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PRIVATE_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
+
+## What lives where
+
+| File | Where | Name | Scrambled |
+|---|---|---|---|
+| Full-quality master | private bucket | `sculptures/<slug>.glb` | no (never public) |
+| Preview (cards, artwork page, all viewers) | public bucket, served as `/m/` | `m/<hash>.bin` | **yes** |
+| Hero / About models | public bucket, served as `/m/` | `m/<hash>.bin` | **yes** |
+| AR copy (1024 px, real size) | public bucket, served as `/m/` | `m/<hash>.glb` | no (phones need it) |
+| Thumbnails, artwork photos | the site's `public/` (also copied to the bucket) | unchanged | no |
+
+`<hash>` = the first 32 hex characters of the uploaded file's SHA-256: not
+guessable, and a changed model gets a new name (so these files are cached for
+a year). `lib/model-map.ts` (generated, committed) maps each site path to its
+`/m/` name.
 
 ## How it works
 
-- `lib/assets.ts` turns a site path into the bucket's address when
-  `NEXT_PUBLIC_ASSET_BASE` is set: `/sculptures/thota-lady.glb` →
-  `https://<bucket address>/sculptures/thota-lady.glb`. `?v=N` is kept, so a bumped
-  version still gets a fresh copy.
-- `lib/sculptures.ts` keeps site paths in its entries. The scripts read and
-  write them and find the files in `public/`. At the end of the file every
-  work's `thumbnail`, `modelUrl` and `usdzUrl` is passed through `assetUrl`,
-  and so are `arModelUrl()` and `previewModelUrl()`. The home hero
-  (`components/HeroScene.tsx`) and the blog's thumbnails
-  (`lib/blog-posts/images.ts`) do the same.
-- `next.config.ts` allows the bucket's host for `next/image`, so thumbnails are
-  still resized and converted by the image optimiser.
-- Link previews (`app/artworks/[slug]/opengraph-image.tsx`) read the thumbnail
-  from `public/` when it's there and fetch it from the bucket otherwise.
-- Not moved: the Draco decoder (`/draco/`), the scan pages' files (`/scan/`,
-  `/scan8/`), artist portraits, and the lab pages' own model paths.
+- **`next.config.ts`**: when `R2_PUBLIC_ORIGIN` is set in a production build,
+  it (1) rewrites `/m/:file` to `<origin>/m/:file`, (2) makes `/sculptures/`,
+  `/previews/`, `/ar/`, `/scan/` and `/hero/` return 404 (they're still in git, so they
+  are deployed), (3) sets `MODELS_FROM_R2=1` for the code, and (4) sends
+  `CDN-Cache-Control` so Vercel's CDN keeps its own copy of `/m/` files.
+- **`lib/assets.ts`**: `modelFile(path)` gives the `/m/` name from
+  `lib/model-map.ts` when `MODELS_FROM_R2`, else the plain path.
+- **`lib/sculptures.ts`**: `previewModelUrl` and `arModelUrl` use `modelFile`;
+  with `MODELS_FROM_R2` every work's `modelUrl` becomes its preview. Locally
+  and in the scripts `modelUrl` stays `/sculptures/<slug>.glb`, so new models
+  can be checked and thumbnailed before upload.
+- **`lib/model-codec.ts`**: the scrambler. `installModelDecoder(GLTFLoader)`
+  patches a loader class so it unscrambles files that start with `DFTM` and
+  leaves normal GLBs alone. Installed for drei's `useGLTF` by importing
+  `components/three/decodeModels.ts` (SculptureScene, HeroScene, modelLoader,
+  LightingLab). **A new component that loads models must do the same**, or
+  it gets a scrambled file it can't read.
+- **`scripts/make-ar-models.mjs`**: AR copies shrink textures to 1024 px.
+- **`scripts/make-scan-models.mjs`** (`npm run scan-models`): the 8th Wall scan app's copies, `public/scan/<slug>.glb` = the AR copy
+  simplified to at most 100k triangles (meshoptimizer, permissive across texture seams). Run after `ar-models`, before `r2-sync`.
 
-**Set `NEXT_PUBLIC_ASSET_BASE` on Vercel only** (Production and Preview, for
-both projects), not in `.env.local`. Locally everything then still comes from
-`public/`, so a new or replaced model can be checked, rendered into a thumbnail
-and turned into an AR copy before it's uploaded. The variable must be there at
-build time and at runtime: `next.config.ts` reads it when the server starts.
-
-## Uploading
+## Adding or replacing a model
 
 ```bash
-npm run r2-sync              # new or changed files only
-npm run r2-sync -- --dry-run # list what would be sent
-npm run r2-sync -- --all     # send everything again
+npm run add-model ...          # as before (docs/adding-artworks.md)
+npm run preview-models -- <slug>
+npm run ar-models -- <slug>
+npm run r2-sync                # uploads, rewrites lib/model-map.ts
+git add lib/model-map.ts scripts/r2-manifest.json ...  # commit with the change
+git push                       # Vercel deploys
+npm run r2-sync -- --prune     # after the deploy: delete the old /m/ files
 ```
 
-It uploads every file the catalogue refers to: each work's thumbnail and model,
-and for 3D works `/previews/<slug>.glb` and `/ar/<slug>.glb`, plus every file in
-`public/thumbnails/` (the blog uses those by slug). Each one gets the right
-content type and the same cache header the site uses (a day, then revalidated
-in the background). A file whose contents haven't changed since the last upload
-is skipped. `scripts/r2-manifest.json` records what's been sent: commit it.
+**Run `r2-sync` before pushing**: the deployed site asks for the names in
+`lib/model-map.ts`, and those must already be in the bucket. `--prune` deletes
+bucket files the current catalogue no longer needs; run it only after the new
+deployment is live, because the previous one may still use them.
 
-**Run it before pushing** any change that adds or replaces a model or
-thumbnail. Otherwise the live site asks the bucket for a file that isn't there
-yet.
+`r2-sync` options: `--dry-run` (list, change nothing), `--all` (upload
+everything again), `--prune`. It needs `npx wrangler login` once (or
+`CLOUDFLARE_API_TOKEN`) and the bucket names in `.env.local`.
+`scripts/r2-manifest.json` records what's uploaded: commit it.
 
-It needs:
+## Model files are not in git (since 2026-11-26)
 
-- `R2_BUCKET=<bucket name>` in `.env.local`
-- a Cloudflare login for Wrangler: `npx wrangler login` once (it opens the
-  browser), or `CLOUDFLARE_API_TOKEN` set to a token with R2 edit rights
+`public/sculptures/`, `public/previews/`, `public/ar/` and `public/hero/` are
+in `.gitignore`: they are not on GitHub and not deployed to Vercel. They live
+on the studio PC (the scripts read and write them there) and in R2. They are
+still in the git **history** (purging it needs a force-push; not done).
 
-## Setting up the bucket (once)
+On a new PC, after cloning: download the masters from the private bucket,
+then rebuild the rest.
 
-1. Create the bucket: `npx wrangler r2 bucket create <name>`.
-2. Give it a public address: a custom domain (Cloudflare dashboard → R2 → the
-   bucket → Settings → Custom Domains). The `r2.dev` address works for testing
-   but is rate-limited and not cached, so it isn't for the live site.
-3. Allow the site to read it from the browser (CORS). The 3D viewers fetch the
-   models with `fetch`, and the artworks views read thumbnail pixels on a
-   canvas, so without CORS models don't load and the views break. Dashboard →
-   the bucket → Settings → CORS policy:
+```bash
+# each master (slugs are in lib/sculptures.ts):
+npx wrangler r2 object get dft-sculpture-masters/sculptures/<slug>.glb --remote --file public/sculptures/<slug>.glb
+npm run preview-models && npm run ar-models && npm run scan-models
+# hero models: copy public/hero/*.glb from the studio PC (or an older commit:
+# git checkout 8b99d3b -- public/hero)
+```
 
-   ```json
-   [
-     {
-       "AllowedOrigins": ["*"],
-       "AllowedMethods": ["GET", "HEAD"],
-       "AllowedHeaders": ["*"],
-       "MaxAgeSeconds": 86400
-     }
-   ]
-   ```
+## Sending a master to a buyer
 
-4. Upload everything: `npm run r2-sync`.
-5. On Vercel, set `NEXT_PUBLIC_ASSET_BASE=https://<custom domain>` (no
-   trailing slash) for both projects and redeploy.
+```bash
+npm run share-model -- bajaj-ganesha        # link valid 48 hours
+npm run share-model -- bajaj-ganesha 7d     # up to 7 days (R2's limit)
+npm run share-model -- bajaj-ganesha 90m    # m, h or d
+```
+
+Prints a signed download link for `sculptures/<slug>.glb` in the private
+bucket and when it expires; the browser saves it as `<slug>.glb`. Anyone with
+the link can use it until it expires; to cancel all links early, roll or
+delete the R2 API token in the dashboard. Signing happens locally
+(`lib/r2-sign.ts`). Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY` (token: Object Read on `dft-sculpture-masters` only)
+and `R2_PRIVATE_BUCKET` in `.env.local`. Never on Vercel.
+
+## Setting up from scratch (for reference)
+
+1. `npx wrangler login`, then `npx wrangler r2 bucket create <public>` and
+   `<private>`.
+2. Public bucket: CORS (GET/HEAD from `*`, expose `Content-Length`) and a
+   public address (`npx wrangler r2 bucket dev-url enable <public>`, or a
+   custom domain if the company's domain is ever on this Cloudflare account).
+   The private bucket gets no public address.
+3. R2 API token (dashboard → R2 → Manage API tokens): Object Read, private
+   bucket only. Keys into `.env.local`.
+4. `npm run r2-sync`, commit `lib/model-map.ts` + `scripts/r2-manifest.json`.
+5. Vercel: `R2_PUBLIC_ORIGIN=<public bucket origin>` (Production + Preview),
+   redeploy.
+
+## Not moved / not covered
+
+- The Draco decoder (`/draco/`), `/vendor/` (model-viewer) and the lab
+  HTML pages stay on the site.
+- Scanning is the separate 8th Wall app (docs/scan-8thwall.md): it loads AR
+  copies from `/m/<hash>.glb` here (CORS allowed) via `/api/scan/<slug>`.

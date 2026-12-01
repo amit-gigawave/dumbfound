@@ -11,7 +11,7 @@ export const load = (file, bust = "") =>
   import(pathToFileURL(resolve(file)).href + bust);
 
 export const loadWorks = async () =>
-  (await load(CATALOGUE, `?t=${Date.now()}`)).sculptures;
+  (await load(CATALOGUE, `?t=${Date.now()}`)).allSculptures;
 
 export const slugify = (text) =>
   text
@@ -76,7 +76,7 @@ export async function addWork(fields, comment) {
 
   await transaction(
     (src) => {
-      const arrayStart = src.indexOf("export const sculptures: Sculpture[] = [");
+      const arrayStart = src.indexOf("export const allSculptures: Sculpture[] = [");
       const arrayEnd = arrayStart === -1 ? -1 : src.indexOf("\n];", arrayStart);
       if (arrayEnd === -1) throw new Error("could not find the list of works");
       return `${src.slice(0, arrayEnd)}\n${entry}${src.slice(arrayEnd)}`;

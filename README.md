@@ -61,9 +61,11 @@ The script writes the address into `NEXT_PUBLIC_SITE_URL` in `.env.local`, which
 | `npm run add-work` | Interactive helper for photo-only works: resizes the image and adds the entry |
 | `npm run thumbnails -- [slug]` | Renders thumbnails of 3D works with Puppeteer. The dev server must be running. Leave out the slug to redo all of them |
 | `npm run ar-models -- [slug]` | Builds the AR copies of 3D works (`public/ar/`): real size from `heightCm`, facing front, on the floor |
-| `node scripts/scan-targets.mjs` | Builds the image targets of `/scan` from every 3D work's thumbnail (`public/scan/targets/`, `public/scan/targets.mind.gz`, order in `lib/scan-targets.json`). The dev server must be running; takes a few minutes. Run it after adding a work or re-rendering a thumbnail |
+| `npm run scan-models -- [slug]` | Builds the scan app's lighter copies (`public/scan/`): the AR copy at most 100k triangles |
+| `node scripts/studio-targets.mjs --out <folder> [slug…]` / `studio-cards.mjs` | Pictures, ready-made targets and `?scan=` QR codes for the 8th Wall scan app ([docs/scan-8thwall.md](docs/scan-8thwall.md)) |
 | `npm run tunnel -- [--port 3000]` | ngrok tunnel to the dev server, for testing the AR QR code from a phone (see above) |
-| `npm run r2-sync -- [--dry-run] [--all]` | Uploads new or changed models, AR copies, card previews and thumbnails to the Cloudflare R2 bucket the live site loads them from. Run it before pushing a change that refers to new files. See [docs/r2-assets.md](docs/r2-assets.md) |
+| `npm run r2-sync -- [--dry-run] [--all]` | Uploads masters to the private R2 bucket and the hashed (previews scrambled) models and images to the public one, and rewrites `lib/model-map.ts`. Run it before pushing a change that refers to new files; `--prune` after the deploy removes files no longer needed. See [docs/r2-assets.md](docs/r2-assets.md) |
+| `npm run share-model -- <slug> [48h\|7d\|90m]` | Prints an expiring download link (max 7 days) for one work's full-quality model in the private R2 bucket, to send to a buyer. The site itself only shows the lighter previews. Needs the R2 keys in `.env.local`. See [docs/r2-assets.md](docs/r2-assets.md) |
 
 ## Routes
 
@@ -77,7 +79,7 @@ The script writes the address into `NEXT_PUBLIC_SITE_URL` in `.env.local`, which
 | `/blog/feed.xml` | RSS feed of the blog |
 | `/about` | About the platform |
 | `/contact` | Artwork enquiry form: which work (optional; preselected from `?work=`), name, email and message. It opens WhatsApp (to `site.phone`) or the visitor's mail app (to `site.email`) with the message filled in |
-| `/scan` | Scan a work: point a phone at any 3D work's thumbnail (printed, on a poster or on another screen) and the work stands up out of the picture at 90 degrees, fixed to it. Pinch resizes, a drag (or a two-finger twist) turns it, a double tap or Reset puts it back; nothing else moves it. MindAR image tracking (`public/vendor/mindar-1.2.5`) against the targets from `scripts/scan-targets.mjs`, with our own pose smoothing (`app/scan/ScanAR.tsx`). Needs `https://`. Not linked anywhere yet and not indexed |
+| `/scan` | Redirects to the 8th Wall scan app (https://sculpted-india-ar.vercel.app), a separate project. Each work has its own link `?scan=<slug>`; the app gets the work and its R2 model from `/api/scan/<slug>`. See [docs/scan-8thwall.md](docs/scan-8thwall.md) |
 | `/artworks/thumb/[slug]` | Hidden page that `npm run thumbnails` renders thumbnails from |
 | `/sitemap.xml`, `/robots.txt` | Built from the catalogue by `app/sitemap.ts` and `app/robots.ts` |
 | `/lab/*` | Internal design comparison pages. They are not linked anywhere and are not indexed. `/lab/home-b.html` is a static, self-contained dark home page concept for review (`public/lab/home-b.html`, cut-out images in `public/lab/home-b/img`; 3D from `/previews` via the self-hosted model-viewer) |
@@ -122,12 +124,14 @@ scripts/
   lib/                  Shared by the above: catalogue editing, model checks, Blender
   make-thumbnails.mjs   `npm run thumbnails`
   make-ar-models.mjs    `npm run ar-models`
+  make-scan-models.mjs  `npm run scan-models`
   tunnel.mjs            `npm run tunnel` (ngrok)
   copy-draco.mjs        postinstall: copies three's Draco decoder to public/draco
 public/
   sculptures/           GLB models (the web viewer). Raw .usdz/.usdc scans are dropped here
                         for conversion but not committed
   ar/                   AR copies of the models, in metres (built by `npm run ar-models`)
+  scan/                 scan-app copies, at most 100k triangles (built by `npm run scan-models`)
   vendor/               model-viewer 4.3.1 (Apache-2.0), loaded only for AR on Android
   thumbnails/           Rendered thumbnails of 3D works (WebP)
   artworks/             Photos of works without a model
@@ -136,6 +140,8 @@ public/
 docs/
   adding-artworks.md    How to add artworks and artists
   ar-qr-plan.md         Plan: scan a QR code to see a work in AR (not built yet)
+  scan-8thwall.md       Scanning a work's picture: the 8th Wall app, ?scan= links, /api/scan
+  architecture-components.html / .png   Diagram: every link, its components, how the 3D parts talk, the scan app
   lighting-progress.md  Handoff: how the 3D works are lit, settings per work, what is open
   session-2026-11-17.md Record of the 2026-11-17 session and its to-dos (new models, lighting)
 ```
@@ -153,6 +159,7 @@ To add or change artworks and artists, follow **[docs/adding-artworks.md](docs/a
 
 ## To do
 
+- **PRIORITY — fix the failing Vercel builds of the live site.** Since 2026-11-25 every deploy in the `amit-gigawaveios-projects` team fails, on both projects (`dumbfound` = dumbfound.vercel.app, and `dumbfound-lhv6`), for the branch and for `main` (`888c302`, `82dc7f4`, `3d83b2a`). The last good deploy there was `d280163`, so dumbfound.vercel.app is still on that version: old Seated Bandsman model and thumbnail, old model file names, background switching on the artwork page. The same commits build locally and deploy fine on Ayan's Vercel (`ayan-alis-projects/dft-sculpture`, Next 16.1.6 + Turbopack), so the cause is probably that team's project settings, env vars or plan limits, not the code. Suspect first: `NEXT_PUBLIC_ASSET_BASE` set on that project before the R2 bucket exists (see [docs/r2-assets.md](docs/r2-assets.md)). Next step: someone with access to that team gets the build log (`npx vercel inspect dpl_7TTy79pVu3EncRPGz7ptxEW5UUaF --logs`, or the deployment page on vercel.com), then fix and redeploy.
 - **Admin panel for adding works.** Plan a panel where a non-developer can add an artist or work (details, photos, 3D model) without editing `lib/` or running the conversion scripts by hand. To plan: where the content lives instead of `lib/*.ts`, sign-in, model upload and conversion (USD → GLB, Draco, AR copy, thumbnail), and how changes reach the live site. Today's manual steps are in [docs/adding-artworks.md](docs/adding-artworks.md).
 
 ## License

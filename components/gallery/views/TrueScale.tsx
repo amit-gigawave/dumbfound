@@ -318,7 +318,10 @@ export default function TrueScale({
           </h2>
           <p className="mt-2 max-w-[60ch] text-[13px] text-stone">
             Tallest to smallest. Drag, scroll or use the arrows to walk the
-            line; hover a work to see it in 3D, and drag it to turn it.
+            line;{" "}
+            <span className="[@media(hover:none)]:hidden">hover</span>
+            <span className="hidden [@media(hover:none)]:inline">tap</span> a
+            work to see it in 3D, and drag it to turn it.
             {unsized > 0 &&
               (unsized === 1
                 ? " 1 work without a recorded height isn't shown."
@@ -571,7 +574,9 @@ export default function TrueScale({
           {/* A first-visit hint, until the visitor first brings up a 3D model. */}
           {!hinted && (
             <p className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-3.5 py-1.5 text-[12px] text-ink shadow-[0_6px_20px_-8px_rgba(0,0,0,0.3)]">
-              Hover a work to see it in 3D · drag to rotate
+              <span className="[@media(hover:none)]:hidden">Hover</span>
+              <span className="hidden [@media(hover:none)]:inline">Tap</span> a
+              work to see it in 3D · drag to rotate
             </p>
           )}
 

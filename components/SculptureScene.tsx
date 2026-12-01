@@ -30,6 +30,7 @@ import StudioEnvironment from "./three/StudioEnvironment";
 import { setupRenderer } from "./three/renderer";
 import type { ArtworkLook } from "@/lib/sculptures";
 import { rigFor, SHINE, type LightRig } from "./three/lighting";
+import "@/components/three/decodeModels";
 
 // Neutral grey for the wireframe scaffold during the reveal.
 const WIRE_COLOR = "#5c5c5c";

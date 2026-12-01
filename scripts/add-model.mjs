@@ -311,6 +311,8 @@ summary.push(`Thumbnail ${thumb}${current ? ` (facing: ${current})` : ""}`);
 console.log("\nBuilding the AR copy…");
 if (node("scripts/make-ar-models.mjs", [slug])) summary.push(`AR copy public/ar/${slug}.glb`);
 else console.warn(`The AR copy could not be made. Later:  npm run ar-models -- ${slug}`);
+if (node("scripts/make-scan-models.mjs", [slug])) summary.push(`scan-app copy public/scan/${slug}.glb`);
+else console.warn(`The scan-app copy could not be made. Later:  npm run scan-models -- ${slug}`);
 
 // ---------- card preview ----------
 

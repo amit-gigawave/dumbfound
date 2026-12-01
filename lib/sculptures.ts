@@ -6,7 +6,7 @@
  * Step-by-step guide:         docs/adding-artworks.md
  */
 
-import { assetUrl } from "./assets.ts";
+import { MODELS_FROM_R2, assetUrl, modelFile } from "./assets.ts";
 
 export interface Sculpture {
   // ---- Required ----
@@ -43,6 +43,8 @@ export interface Sculpture {
    * heights use AR_DEFAULT_CM. Re-run `npm run ar-models -- <slug>` after changing it.
    */
   heightCm?: number;
+  /** true: kept in the file (model, thumbnail, entry) but left out of the site, the scan feed and the lists. Remove the line to show it again. */
+  hidden?: boolean;
   /**
    * What the work shows, for grouping the artworks grid: "head" (a head or
    * bust), "figure" (a whole body; the default when left out) or "other" (an
@@ -131,7 +133,7 @@ export interface ArtworkLook {
 export const AR_DEFAULT_CM = 50;
 
 /** The AR copy of a work's model, built by `npm run ar-models`. */
-export const arModelUrl = (work: Sculpture) => assetUrl(`/ar/${work.slug}.glb`);
+export const arModelUrl = (work: Sculpture) => modelFile(`/ar/${work.slug}.glb`);
 
 /**
  * The light copy the artwork cards turn in 3D (1024 px textures), built by
@@ -140,10 +142,10 @@ export const arModelUrl = (work: Sculpture) => assetUrl(`/ar/${work.slug}.glb`);
  */
 export const previewModelUrl = (work: Sculpture) =>
   work.modelUrl
-    ? assetUrl(`/previews/${work.slug}.glb${work.modelUrl.match(/\?v=\d+/)?.[0] ?? ""}`)
+    ? modelFile(`/previews/${work.slug}.glb${work.modelUrl.match(/\?v=\d+/)?.[0] ?? ""}`)
     : undefined;
 
-export const sculptures: Sculpture[] = [
+export const allSculptures: Sculpture[] = [
   // Descriptions (2026-11-19, at the user's request) are written only from each
   // work's sourced details below: title, artist, medium, size, year, edition, and
   // the source's own title where it is "Untitled". Plain readings of a title (an
@@ -841,9 +843,9 @@ export const sculptures: Sculpture[] = [
     longDescription:
       "Listed in its source as Untitled (Male Head, blue turban, moustache), this fibreglass head by Thota Vaikuntam is dated 2025 and measures 97 × 50 × 72 inches, about two and a half metres tall.\n\nThe face is black. A light blue turban wraps the top of the head, and beneath it a white band on the forehead carries a narrow red vertical mark at the centre, with orange to either side. Thick black brows curve over wide almond-shaped eyes, white with dark pupils. Full red lips sit under a heavy black moustache whose ends curl down along the jaw on both sides, and an orange triangle runs from the lower lip to the chin. Large gold-coloured hoop earrings hang from the orange ears.\n\nThe neck is orange shading to dark, with a vertical line down its front, and strips of blue striped cloth show at either side of it. The orange of the nose, chin and neck forms a single vertical line down the centre of the face, crossed by the white forehead band and the red mouth, much like the bold reds, saffrons and oranges of Thota's paintings.",
     artistSlug: "thota-vaikuntam",
-    thumbnail: "/thumbnails/thota-male-head-with-blue-turban.webp?v=7",
+    thumbnail: "/thumbnails/thota-male-head-with-blue-turban.webp?v=8",
     modelUrl: "/sculptures/thota-male-head-with-blue-turban.glb",
-    look: { metalness: 0.15, roughness: 2.29, reflections: 1.2, light: 1.3, sideLights: 1, specular: 0.6 },
+    look: { metalness: 0.15, roughness: 1.55, reflections: 1.2, light: 1.6, sideLights: 1.65, specular: 0.6 },
     material: "Fiberglass",
     year: "2025",
     dimensions: "97 × 50 × 72 inches",
@@ -880,9 +882,9 @@ export const sculptures: Sculpture[] = [
     longDescription:
       "Listed in its source as Untitled (Female Head, nose ring, red collar), this bronze head by Thota Vaikuntam is dated 2025 and measures 26 × 17 × 24 inches, about 66 centimetres tall. It belongs to an edition of 9 plus an artist's proof.\n\nThe face is a rounded oval in grey-brown bronze, with dark hair parted at the centre and small braided ornaments at the hairline on both sides. A broad yellow band crosses the forehead, and a large round bindi in orange-red sits at its centre. Heavy brows meet the long, straight nose, and the almond-shaped eyes look straight ahead. A ring hangs from one nostril, and a second, smaller ornament hangs from the centre of the nose just above the upper lip. Round earrings hang from both ears. Below the lips, a pointed yellow triangle runs down to the chin.\n\nA thin ring circles the neck, and a short vertical ridge marks its front. At the base, an orange-red collar opens in a shallow V. The bindi recalls the large vermilion bindis of the women in Thota's paintings.",
     artistSlug: "thota-vaikuntam",
-    thumbnail: "/thumbnails/thota-female-head-with-nose-ring.webp?v=6",
+    thumbnail: "/thumbnails/thota-female-head-with-nose-ring.webp?v=7",
     modelUrl: "/sculptures/thota-female-head-with-nose-ring.glb",
-    look: { metalness: 0.8, roughness: 2, reflections: 0.8, light: 1.95, sideLights: 0.45 },
+    look: { metalness: 0.65, reflections: 0.8, light: 1.95, sideLights: 1.35 },
     facing: 260,
     material: "Bronze",
     year: "2025",
@@ -1007,6 +1009,7 @@ export const sculptures: Sculpture[] = [
   // Titled "Untitled (Head)" in its source; descriptive name used on the site, as for the other Himmat Shah heads.
   {
     slug: "shah-faceted-head",
+    hidden: true,
     form: "head",
     title: "Faceted Head",
     description: "A bronze head by Himmat Shah, 52 × 19 × 26 inches, from an edition of 5 plus an artist's proof. Listed in its source as Untitled (Head).",
@@ -1142,16 +1145,43 @@ export const sculptures: Sculpture[] = [
     dimensions: "88 × 58 × 81 inches",
     heightCm: 224,
   },
+  // Scan "DRONE04.usdz" (original kept in .glb-backup/source/). Details from the Sheet "Sculpted India (Digital)" (docs.google.com/spreadsheets/d/1weRYGv2Y6cV9bRKbX062EWXj-jcPaEIsdqSi6Cxi32U), column F,
+  // row "52 - Drone 04": TVA/Dec2025/006.
+  // Titled "Untitled (Female Head, striped collar)" in its source; descriptive name used on the site, as for the other drone works.
+  {
+    slug: "thota-female-head-with-striped-collar",
+    form: "head",
+    title: "Female Head with Striped Collar",
+    description: "A head by Thota Vaikuntam in fibreglass, 98 × 94 × 60 inches: about two and a half metres tall. Listed in its source as Untitled (Female Head, striped collar).",
+    artistSlug: "thota-vaikuntam",
+    thumbnail: "/thumbnails/thota-female-head-with-striped-collar.webp?v=2",
+    modelUrl: "/sculptures/thota-female-head-with-striped-collar.glb",
+    look: { metalness: 0.23, reflections: 0.6, light: 2, sideLights: 2 },
+    material: "Fiberglass",
+    year: "2025",
+    dimensions: "98 × 94 × 60 inches",
+    heightCm: 249,
+  },
 ];
 
 // The entries above keep site paths (/sculptures/…, /thumbnails/…): the scripts
 // read and write them and find the files under public/. When the R2 bucket is
 // in use (lib/assets.ts), every page gets the bucket's addresses instead.
-for (const work of sculptures) {
+//
+// The full-quality masters (/sculptures/) are private: in production
+// (MODELS_FROM_R2) every viewer gets the light preview instead (same geometry,
+// 1024 px textures, scrambled, under a hashed /m/ address). Locally, and in
+// the scripts, modelUrl stays the master, so a new model can be checked and
+// rendered into a thumbnail before its preview is built.
+// Buyers get a master through an expiring link: npm run share-model.
+for (const work of allSculptures) {
   work.thumbnail = assetUrl(work.thumbnail);
-  if (work.modelUrl) work.modelUrl = assetUrl(work.modelUrl);
+  if (work.modelUrl && MODELS_FROM_R2) work.modelUrl = previewModelUrl(work);
   if (work.usdzUrl) work.usdzUrl = assetUrl(work.usdzUrl);
 }
+
+/** The works the site shows: everything in allSculptures except those marked hidden. */
+export const sculptures: Sculpture[] = allSculptures.filter((s) => !s.hidden);
 
 export const getSculpture = (slug: string): Sculpture | undefined =>
   sculptures.find((s) => s.slug === slug);

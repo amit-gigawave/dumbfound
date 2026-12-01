@@ -47,7 +47,7 @@ everything else:
 8. **Builds the card preview**, `public/previews/<slug>.glb`: a light copy
    (1024 px textures) that the artwork cards turn in 3D on hover.
 
-It doesn't update the scan page (`/scan`): run `node scripts/scan-targets.mjs` afterwards (with the site running) so the new work's thumbnail can be scanned too.
+To make the new work scannable in the 8th Wall app, add its picture target there, named with the slug: see [scan-8thwall.md](scan-8thwall.md).
 
 It doesn't commit. At the end it prints the files it made and a ready
 `git add` / `git commit` command, so you can check the page first.
@@ -148,6 +148,7 @@ reports on 1–3 and 5 without changing anything.
 
    ```bash
    npm run ar-models -- my-sculpture
+   npm run scan-models -- my-sculpture   # lighter copy for the scan app (at most 100k triangles)
    ```
 
 5. **Make the card preview** (the light copy the artwork cards turn in 3D,
@@ -255,6 +256,7 @@ The entries marked `placeholder: true` ("Artist Name") only fill the layout. Del
 | `modelUrl` | The 3D model. The work's page opens in 3D (with a 3D / Photo switch) and gets "View in AR" |
 | `facing` | Degrees to turn the model (anticlockwise, seen from above) so it faces front. For scans saved facing sideways. Run `npm run thumbnails -- <slug>` and `npm run ar-models -- <slug>` again after changing it |
 | `heightCm` | The work's real height in cm: the size it appears at in AR. Without it, AR uses 50 cm. Run `npm run ar-models -- <slug>` again after changing it |
+| `hidden` | `true` keeps the work in `lib/sculptures.ts` (and its files) but leaves it off the site, the scan feed and every list. Delete the line to show it again. The list is `allSculptures`; `sculptures` is the shown ones |
 | `form` | What the work shows, for grouping the Artworks grid: `"head"` (a head or bust), `"figure"` (a whole body, the default) or `"other"` (an animal or object). The grid shows the heads together, then the figures, then the rest. Never shown as text |
 | `look` | Tones down a scan that renders shinier than the real work, on top of the shared light in `components/three/lighting.ts` (`LIGHTING`: soft daylight with true colours). Each value multiplies the model's own: `metalness` (0 = paint), `roughness` (above 1 = more matte), `reflections`, `light`. For a very dark work whose form doesn't show: `sideLights` (extra light from left and right, 1 = key strength) and `specular` (sets the paint's sheen 0–1; some scans export it as 0, which leaves black paint flat). Only the 3D views use it, not AR. Run `npm run thumbnails -- <slug>` again after changing it |
 | `usdzUrl` | A ready-made iPhone AR file. Without it, one is generated from the `.glb` |
@@ -277,7 +279,7 @@ Optional details only appear on the page when filled in. Text that starts with `
 - **Asking a 3D artist for a model:** a `.glb` (or a `.usdz`, which packs its textures; a `.usdc` doesn't, so textures go missing) with the colour baked into one texture of 4096 px. No colour stored on the mesh (vertex colours) instead of a texture: it can only be as sharp as the mesh, so details smear. Opaque, single-sided material, facing front, with the real height in cm.
 - **Thumbnails of 3D works** are renders of the model itself (transparent 800 × 1000 WebP), so what visitors see on the grid matches the 3D view.
 - **Removing a work:** delete its entry from `lib/sculptures.ts` and its files (`public/sculptures/<slug>.glb`, `public/ar/<slug>.glb`, `public/thumbnails/<slug>.webp` or `public/artworks/<slug>.webp`).
-- **Replacing a model:** `npm run add-model -- "<new file>" --slug <slug> --replace`. By hand: overwrite the `.glb`, bump `?v=N` on `modelUrl`, then run `npm run thumbnails -- <slug>`, `npm run ar-models -- <slug>` and `npm run preview-models -- <slug>` again.
+- **Replacing a model:** `npm run add-model -- "<new file>" --slug <slug> --replace`. By hand: overwrite the `.glb`, bump `?v=N` on `modelUrl`, then run `npm run thumbnails -- <slug>`, `npm run ar-models -- <slug>`, `npm run scan-models -- <slug>` and `npm run preview-models -- <slug>` again.
 
 ---
 
@@ -304,5 +306,5 @@ Optional details only appear on the page when filled in. Text that starts with `
 - AR opens `public/ar/<slug>.glb`, a copy of the model made by `npm run ar-models`. Phone AR reads model units as metres, while our models come in arbitrary units, so the copy is scaled to the work's **`heightCm`**, turned by `facing`, and stands on the floor.
 - **Works without `heightCm` appear 50 cm tall.** Add the real height for true-to-life size.
 - On **Android** AR runs in the browser (WebXR, through Google's `<model-viewer>`, self-hosted in `public/vendor/`). The work shows straight away and settles onto the floor once the phone finds it. Messages guide the visitor while it searches, suggest a better surface if it can't find one, and say when the camera can't see the room. Phones without in-browser AR open Google Scene Viewer instead. On **iPhone** the copy is converted to USDZ in the browser and opens in AR Quick Look.
-- **Scanning a picture (`/scan`)** works with any 3D work's thumbnail as it is on the site, printed or on a screen. The targets are rebuilt by `node scripts/scan-targets.mjs`; a work added or re-rendered since then is not recognised until it is run. Bigger prints can be scanned from further away; smooth bronze pictures with little detail take a moment longer to be found.
+- **Scanning a picture** is the 8th Wall app, one work per link (`?scan=<slug>`): see [scan-8thwall.md](scan-8thwall.md). Bigger prints can be scanned from further away; smooth bronze pictures with little detail take a moment longer to be found.
 - Floors are found fastest when they are **well lit and have some texture or pattern**. Plain, dark or shiny surfaces (a black desk, glossy tiles) can take a long time or not be found at all.
