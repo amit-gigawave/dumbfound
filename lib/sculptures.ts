@@ -843,9 +843,9 @@ export const allSculptures: Sculpture[] = [
     longDescription:
       "Listed in its source as Untitled (Male Head, blue turban, moustache), this fibreglass head by Thota Vaikuntam is dated 2025 and measures 97 × 50 × 72 inches, about two and a half metres tall.\n\nThe face is black. A light blue turban wraps the top of the head, and beneath it a white band on the forehead carries a narrow red vertical mark at the centre, with orange to either side. Thick black brows curve over wide almond-shaped eyes, white with dark pupils. Full red lips sit under a heavy black moustache whose ends curl down along the jaw on both sides, and an orange triangle runs from the lower lip to the chin. Large gold-coloured hoop earrings hang from the orange ears.\n\nThe neck is orange shading to dark, with a vertical line down its front, and strips of blue striped cloth show at either side of it. The orange of the nose, chin and neck forms a single vertical line down the centre of the face, crossed by the white forehead band and the red mouth, much like the bold reds, saffrons and oranges of Thota's paintings.",
     artistSlug: "thota-vaikuntam",
-    thumbnail: "/thumbnails/thota-male-head-with-blue-turban.webp?v=7",
+    thumbnail: "/thumbnails/thota-male-head-with-blue-turban.webp?v=8",
     modelUrl: "/sculptures/thota-male-head-with-blue-turban.glb",
-    look: { metalness: 0.15, roughness: 2.29, reflections: 1.2, light: 1.3, sideLights: 1, specular: 0.6 },
+    look: { metalness: 0.15, roughness: 1.55, reflections: 1.2, light: 1.6, sideLights: 1.65, specular: 0.6 },
     material: "Fiberglass",
     year: "2025",
     dimensions: "97 × 50 × 72 inches",
